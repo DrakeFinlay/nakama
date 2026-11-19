@@ -56,6 +56,14 @@ Explicit alternatives are resolved separately: several readings may support one
 entry once or different entries independently. Phonetic segments join only when
 none match separately and a unique exact-form dictionary reading verifies the join.
 
+A bracket-only card such as `白馬[しろうま・はくま]` supplies both readings for
+tracking and new-note exclusion. Valid saved manual or generated single-entry
+links retain other independently confirmed exact matches from explicit vocabulary
+reading alternatives. They do not infer unlisted readings or credit ambiguous or
+near matches. Explicit exclusions and stale-decision handling still apply. Live
+duplicate checks use the same matching rule at preview and creation, including
+when the imported snapshot predates the multi-reading card.
+
 ## English evidence and uncertainty
 
 [DefinitionMatcher.cs](../src/AnkiStats.Core/DefinitionMatcher.cs) compares normalized

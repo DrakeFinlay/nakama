@@ -151,6 +151,10 @@ Any one compatible spelling/reading and one supported sense suffice. `ありが�
 and `有難う` are alternatives, as are the readings of an entry such as `はい`;
 all permutations and all glosses are not required. Explicit alternatives can
 support multiple entries; repeated readings of one entry count once.
+For vocabulary notes with explicit alternatives, valid saved manual/generated
+links retain independently confirmed exact reading matches. A single saved ID
+therefore cannot hide another declared reading from tracking or duplicate checks.
+Exclusions, stale decisions, and unresolved/near matches retain their review rules.
 
 English-definition evidence resolves Japanese-compatible homophones using
 normalized phrases and limited short-phrase containment. It preserves negation,
