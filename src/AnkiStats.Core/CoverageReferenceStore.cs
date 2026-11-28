@@ -106,7 +106,11 @@ public sealed class CoverageReferenceStore(string root)
             }
             entries.Add(new(word.GetProperty("id").GetString()!, written.Select(k => k.GetProperty("text").GetString()!).ToList(),
                 kana.Select(k => new DictionaryReading(k.GetProperty("text").GetString()!, k.GetProperty("appliesToKanji").EnumerateArray().Select(a => a.GetString()!).ToList())).ToList(),
-                string.Join("; ", glosses), written.Concat(kana).Any(k => k.GetProperty("common").GetBoolean()), [], new(writtenForm, readingForm)));
+                string.Join("; ", glosses), written.Concat(kana).Any(k => k.GetProperty("common").GetBoolean()), [], new(writtenForm, readingForm), CoverageStudyEligibility.Classify(word),
+                word.GetProperty("sense").EnumerateArray().Select(s => new DictionarySense(
+                    s.GetProperty("gloss").EnumerateArray().Where(g => g.GetProperty("lang").GetString() == "eng").Select(g => g.GetProperty("text").GetString()!).ToList(),
+                    s.TryGetProperty("appliesToKanji", out var sk) ? sk.EnumerateArray().Select(v => v.GetString()!).ToList() : ["*"],
+                    s.TryGetProperty("appliesToKana", out var sr) ? sr.EnumerateArray().Select(v => v.GetString()!).ToList() : ["*"])).ToList()));
         }
         var byId = entries.ToDictionary(e => e.Id);
         var unlinked = 0;
@@ -121,6 +125,6 @@ public sealed class CoverageReferenceStore(string root)
                 if (!entry.Levels.Contains(level)) entry.Levels.Add(level);
             }
         }
-        return new(new(DictionaryVersion, json.RootElement.GetProperty("dictDate").GetString()!, JlptRevision, unlinked, Attribution, FormSelectionVersion: 1), entries);
+        return new(new(DictionaryVersion, json.RootElement.GetProperty("dictDate").GetString()!, JlptRevision, unlinked, Attribution, FormSelectionVersion: 1, SenseVersion: 1), entries);
     }
 }

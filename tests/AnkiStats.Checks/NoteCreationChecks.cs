@@ -5,12 +5,13 @@ using AnkiStats.Core;
 
 internal static class NoteCreationChecks
 {
-    private sealed class MockAnki : HttpMessageHandler
+    internal sealed class MockAnki : HttpMessageHandler
     {
         public string Profile = "Synthetic";
         public bool HasDeck = true;
         public long ModelId = 7;
         public bool LoseNextWrite;
+        public bool NoOpUpdate;
         public string[] Fields = ["Front", "English", "Sentence", "Media"];
         public readonly List<string> Actions = [];
         public readonly List<LiveAnkiNote> Notes = [];
@@ -31,13 +32,22 @@ internal static class NoteCreationChecks
                 "modelFieldNames" => Fields,
                 "findNotes" => Notes.Select(n => n.Id).ToArray(),
                 "notesInfo" => p.GetProperty("notes").EnumerateArray().Select(id => Notes.Single(n => n.Id == id.GetInt64()))
-                    .Select(n => new { noteId = n.Id, modelName = n.Model, tags = n.Tags, fields = n.Fields.ToDictionary(f => f.Key, f => new { value = f.Value, order = 0 }) }).ToArray(),
+                    .Select(n => new { noteId = n.Id, modelName = n.Model, tags = n.Tags, cards = new[] { n.Id }, fields = n.Fields.ToDictionary(f => f.Key, f => new { value = f.Value, order = 0 }) }).ToArray(),
+                "getDecks" => new Dictionary<string, long[]> { [NoteCreation.Destination] = Notes.Select(n => n.Id).ToArray() },
                 "canAddNotes" => p.GetProperty("notes").EnumerateArray().Select(n => !RejectFronts.Contains(n.GetProperty("fields").GetProperty("Front").GetString()!)
                     && !Notes.Any(existing => existing.Fields.GetValueOrDefault("Front") == n.GetProperty("fields").GetProperty("Front").GetString())).ToArray(),
                 "addNote" => Add(p.GetProperty("note")),
+                "updateNoteFields" => Update(p.GetProperty("note")),
                 _ => throw new Exception("Unexpected Anki action: " + action)
             };
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(new { result, error = (string?)null }), Encoding.UTF8, "application/json") };
+        }
+        private object? Update(JsonElement note)
+        {
+            var current = Notes.Single(n => n.Id == note.GetProperty("id").GetInt64());
+            if (!NoOpUpdate) foreach (var field in note.GetProperty("fields").EnumerateObject()) current.Fields[field.Name] = field.Value.GetString()!;
+            if (LoseNextWrite) { LoseNextWrite = false; throw new HttpRequestException("Synthetic lost response after update"); }
+            return null;
         }
         private long Add(JsonElement note)
         {
@@ -185,5 +195,6 @@ internal static class NoteCreationChecks
         var preferred = CoverageReferenceStore.Build(raw, []);
         check(preferred.Metadata.FormSelectionVersion == 1 && preferred.Entries[0].StudyForm == new CardStudyForm("ありがとう", "ありがとう"), "reference builder preserves usually-kana spelling preference");
         check(preferred.Entries[1].StudyForm == new CardStudyForm("食べる", "たべる"), "reference builder chooses common written form with compatible reading");
+        await ConsolidationChecks.Run(check, sandbox);
     }
 }

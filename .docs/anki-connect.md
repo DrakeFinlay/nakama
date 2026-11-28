@@ -96,10 +96,10 @@ separately. There are no automatic request retries.
 | notesInfo, batches of 500 | Read current model names, fields, and tags |
 | canAddNotes | Validate each candidate with Anki's duplicate protection |
 | addNote | Add one explicitly confirmed note |
-| updateNoteFields | Apply or undo a displayed existing-note expression/reading correction only |
+| updateNoteFields | Apply/undo displayed expression/reading corrections, or expand a vocabulary note with missing readings and definitions |
 
 No sync, scheduling or tag-editing actions are called. Existing-note field edits
-are confined to the explicit Mappings correction flow.
+use the explicit Mappings correction flow or a reviewed vocabulary expansion.
 Checks reduce stale-preview risks; they do not lock Anki against every concurrent
 edit. The app rereads inventory before creation and skips/rejects detected changes.
 
@@ -119,11 +119,34 @@ adds a further duplicate check.
 
 Candidates also excludes cached confirmed/possible matches and Pending/Added
 journal IDs. It shuffles within N5, N4, N3, N2, N1, then Common, deduplicates IDs
-across lists, and requires a usable preferred form/gloss. Generated Front text is
-checked by the vocabulary parser. Prepare deduplicates identical Front strings
+across lists, and requires a usable preferred form/gloss. Candidates are
+limited to study-eligible entries: interjections (including greetings),
+onomatopoeia, entries with any usually-kana sense (even with common kanji), and
+curated entry 1586730 remain in the full dictionary but are
+excluded from Common/JLPT study lists, totals, reports, and automatic generation.
+The database policy also covers older installed reference bundles without a download.
+Entries with the same preferred written word are grouped before selection; Front
+lists their preferred readings and English groups numbered senses by reading.
+An exact written-word match to one existing Japanese vocabulary note produces an
+update, preserving its English HTML and appending missing definitions. Existing
+duplicate written words are reported without edits. Generated Front text is
+checked by the vocabulary parser. Prepare deduplicates written words
 and calls canAddNotes until it reaches the requested count or runs out.
 
 Preview shows concrete Front/English fields and any shortage before Create.
+The Action column distinguishes Create from Update existing; the button counts
+both actions. Updates retain their current decks and all unrelated fields. Exact
+raw fields, profile, model and Japanese deck membership are rechecked before an
+update and read back afterward. Update receipts are journaled before sending;
+pending reconciliation reads their actual fields without resending a write.
+All grouped entry IDs persist in receipts and matching decisions; new notes also
+carry an attribution comment for each ID. A lost response never causes automatic
+creation of another reading card.
+Both Word Coverage and Media previews support selecting multiple rows and choosing
+**Remove selected** or pressing Delete. Counts and media sentence totals update;
+Create is disabled for an empty batch. Removed words are not replaced or saved as
+permanent exclusions. The writer receives a snapshot of only the remaining rows,
+and removal/selection controls are disabled while sending.
 Cancel never adds notes. Zero eligible entries produces an exhaustion error.
 
 ## Payload and write sequence
@@ -170,7 +193,8 @@ attribution comments. Removing both identity sources before reconciliation
 weakens recovery; uncertain notes then need manual inspection.
 
 SaveGeneratedMatches creates app-owned MatchDecision records with Origin Generated
-without overwriting existing decisions. Fingerprints bind identity to expression,
+for every grouped identity and refreshes their fingerprints after an acknowledged
+expansion. Explicit prior links are retained when expanding that note. Fingerprints bind identity to expression,
 readings, and normalized definition. Refresh recovers acknowledged identities
 from the journal if the app closed before separately saving them. Later target
 edits can make a decision stale. After a completed or partial creation batch,
@@ -206,6 +230,22 @@ cannot reach the live edit path. See [Mappings](mappings.md) for controls and
 the distinction between local link buckets and actual field-edit receipts.
 
 ## Validation
+
+`ConsolidationChecks.cs` covers grouped identities, reading-specific senses and
+restrictions, existing-note preservation, duplicate reporting, stale guards,
+idempotence and lost/no-op update recovery. For explicit local maintenance:
+
+```powershell
+dotnet run --project tests/AnkiStats.Checks -c Release -- --consolidate-vocabulary <reference-root> <app-data-root> local-data/consolidation
+```
+
+This reads the live collection and saves a private field preview without edits.
+Append `--apply` to prepare fresh guarded receipts, expand existing notes, save
+matching identities and the reference, and refresh app statistics. It creates no
+new notes. Keep output under ignored `local-data/`; receipts contain personal
+fields. Apply only to the user's explicitly requested collection, with Anki open.
+Existing duplicate words are printed and retained. Exact raw-field receipts are
+saved before writes and remain available for inspection or guarded reversal.
 
 [NoteCreationChecks.cs](../tests/AnkiStats.Checks/NoteCreationChecks.cs) simulates
 selection, spillover, exhaustion, payloads, profile changes, stale previews,

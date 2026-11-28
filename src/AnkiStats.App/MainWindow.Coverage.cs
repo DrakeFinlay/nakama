@@ -56,7 +56,7 @@ public partial class MainWindow
                 + "Overlapping entries count once in Combined; Known and Familiar can overlap.\n"
                 + $"Mapped vocabulary/grammar in database: {databaseCards:N0} cards / {vocabularyNotes.Count:N0} notes, including unresolved and Suspended-deck items. Grammar contributes only through confirmed links. Coverage below counts dictionary entries.\n"
                 + $"JMdict {coverage.Reference.Metadata.DictionaryDate} · OpenJLPT corrected lists · {coverage.Reference.Metadata.UnlinkedJlptItems:N0} unlinked source rows excluded. "
-                + "All entries uses the entire installed English JMdict snapshot; spelling/reading variants count once per entry. Other denominators use the selected reference list; Through N3 is the N5/N4/N3 union. Exact live Jisho parity is not claimed.";
+                + "All entries uses the entire installed English JMdict snapshot; spelling/reading variants count once per entry. Common/JLPT totals and generation exclude interjections, onomatopoeia, usually-kana words, and curated low-value entries. Through N3 is the N5/N4/N3 union. Exact live Jisho parity is not claimed.";
             CoverageFamilySummary.Text = $"{coverage.Families.Count:N0} families across {coverage.Combined.Count:N0} confirmed known/familiar entries; {coverage.Families.Count(f => f.Entries.Count > 1):N0} groups contain multiple entries. "
                 + $"{coverage.Unresolved:N0} notes have unresolved readings/matches; only their confirmed portions count. Family counts are partial while matches or relationships remain unresolved.";
             CoverageFamilyGrid.ItemsSource = coverage.Families.OrderByDescending(f => f.Entries.Count).ThenBy(f => f.Key).ToList();
@@ -93,6 +93,7 @@ public partial class MainWindow
             + "Levels are independent memberships; cumulative rows are unions. No review-date filter is applied.\n\n"
             + VocabularyMatcher.MatchingRules + "\n\n"
             + VocabularyMatcher.DefinitionRules + "\n\n"
+            + CoverageStudyEligibility.Rules + "\n\n"
             + "Known: cards in 日本語::永遠 and descendants. Familiar: 日本語::勉強してる and descendants. Suspended-deck cards cannot establish either category. "
             + "Other imported vocabulary, including Suspended, is database-only. These categories use deck placement, not Anki queue state or inferred mastery. "
             + "All metrics use the active profile's imported selection, not excluded decks or the entire source collection.\n\n"

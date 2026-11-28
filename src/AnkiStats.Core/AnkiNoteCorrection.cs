@@ -42,7 +42,7 @@ public static class AnkiNoteCorrection
 
     // Preserve wrappers, sound markers and other markup when the original visible
     // value occurs in a single text run. Ambiguous/fragmented markup is not guessed.
-    private static string ReplaceText(string raw, string oldText, string newText)
+    internal static string ReplaceText(string raw, string oldText, string newText)
     {
         if (oldText == newText) return raw;
         if (raw == oldText) return WebUtility.HtmlEncode(newText);

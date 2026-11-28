@@ -26,6 +26,7 @@ anki-stats/
 │   ├── publish.ps1
 │   ├── launch.ps1
 │   ├── create-brand-assets.ps1
+│   ├── build-coverage-study-exclusions.ps1
 │   └── create-shortcut.ps1
 ├── LICENSES/
 ├── .gitignore
@@ -103,6 +104,7 @@ This library contains the work that does not require a window. Keeping it separa
 | `CoverageReferenceStore.cs` | Downloads checksum-verified reference snapshots, builds a local dictionary index, and atomically replaces compressed reference data independently of personal corrections. |
 | `AnkiConnectClient.cs` | Calls the fixed loopback API, verifies the profile/model/deck, and reads live vocabulary for duplicate checks. |
 | `NoteCreation.cs` | Selects random missing entries in tier order, builds preferred-form notes, journals explicit writes, and reconciles uncertain attempts without retries. |
+| `VocabularyConsolidation.cs` | Groups identical preferred written words, formats senses by reading, and prepares guarded expansions that preserve existing note content. |
 | `LocalStore.cs` | Stores settings, the gzip-JSON imported cache, daily discovery history, matching/family decisions, and creation journals in app-owned SQLite. Reference bundles remain separate compressed files. |
 | `AnkiStats.Core.csproj` | Defines the library and its SQLite dependencies. |
 
@@ -121,7 +123,8 @@ The original collection is never opened by the app's SQLite connection.
 
 Explicit new-note creation follows a separate path: local reference and cached
 coverage → live AnkiConnect duplicate checks → batch preview → Create button →
-persisted attempt → AnkiConnect addNote → local identity receipt. Anki owns all
+persisted attempt → AnkiConnect addNote (or guarded updateNoteFields expansion)
+→ local identity receipts for all covered dictionary entries. Anki owns all
 source writes; normal importing and analysis remain read-only.
 
 ## Validation: `tests/AnkiStats.Checks`
@@ -136,6 +139,7 @@ This is an executable check runner, rather than a project using a separate unit-
 - `CoverageMatchingChecks.cs` and `DefinitionChecks.cs` exercise alternative readings, script preference, bounded reading errors, English evidence, and stale corrections.
 - `ProfileChecks.cs`, `StreakChecks.cs`, `TimeChecks.cs`, and `LearningChecks.cs` verify named scopes, study-day boundaries, recorded durations, and difficulty evidence. `LearningUiFixture.cs` supports isolated Learning Patterns checks.
 - `NoteCreationChecks.cs` uses an in-memory HTTP handler to verify tier spillover, preferred forms, live duplicates, profile checks, write payloads, and lost-response recovery without opening or modifying real Anki.
+- `ConsolidationChecks.cs` checks grouped identities, restricted senses, guarded updates, content preservation and idempotence. `VocabularyConsolidationAudit.cs` provides an explicit private preview/apply maintenance command for an authorized live collection.
 - `AnkiTransportChecks.cs` exercises HTTP framing against a temporary loopback listener, verifying fixed-length JSON requests and actionable protocol errors without contacting real Anki.
 - `LiveImportChecks.cs` covers live import safety, filtered deck membership, and startup's incremental-only path with simulated AnkiConnect responses.
 - `FastRefreshChecks.cs` verifies cache reuse and full-refresh parity with a simulated 16,000-card collection and a 2,000-card update.

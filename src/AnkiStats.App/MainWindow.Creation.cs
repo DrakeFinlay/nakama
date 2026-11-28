@@ -1,7 +1,9 @@
 using System.IO;
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using AnkiStats.Core;
 
 namespace AnkiStats.App;
@@ -27,7 +29,7 @@ public partial class MainWindow
             var profile = Path.GetFileName(Path.TrimEndingDirectorySeparator(imported.SourceProfileFolder));
             var progress = new Progress<string>(message => CreationStatus.Text = message);
             await AnkiConnection.Verify(client, profile, model.Id);
-            if (selectedCoverage.Reference.Metadata.FormSelectionVersion < 1)
+            if (selectedCoverage.Reference.Metadata.FormSelectionVersion < 1 || selectedCoverage.Reference.Metadata.SenseVersion < 1)
             {
                 CreationStatus.Text = "Updating preferred study forms from the pinned dictionary snapshot…";
                 var reference = await Task.Run(() => ReferenceStore.Download(progress));
@@ -38,7 +40,7 @@ public partial class MainWindow
             SaveGeneratedMatches(imported.CollectionKey, journal);
             var plan = await Task.Run(() => NoteCreation.Prepare(client, selectedCoverage, imported, chosenSettings, count, journal, progress,
                 matchingDecisions: store.LoadCoverageDecisions<MatchDecision>(imported.CollectionKey, "matches")));
-            CreationStatus.Text = $"Prepared {plan.Notes.Count:N0} of {count:N0} requested words. Review the batch before creating notes.";
+            CreationStatus.Text = $"Prepared {plan.Notes.Count:N0} of {count:N0} requested words. Review additions and existing-note updates.";
             await ReviewNewNotes(client, plan, selectedCoverage, imported, chosenSettings, journal);
         }
         catch (Exception error) { CreationStatus.Text = error.Message; SetStatus(error.Message, true); }
@@ -46,44 +48,81 @@ public partial class MainWindow
     private async Task ReviewNewNotes(AnkiConnectClient client, CreationPlan plan, CoverageAnalysis selectedCoverage, ImportedCollection imported,
         Settings chosenSettings, List<CreationAttempt> journal)
     {
+        var previewNotes = new ObservableCollection<NewVocabularyNote>(plan.Notes);
         var mediaBatch = plan.Notes.Any(n => n.Media.Length > 0 || n.Tier is "Other" or "Common / JLPT");
-        var window = new Window { Owner = this, Title = "Preview new Anki notes", Width = mediaBatch ? 1200 : 950, Height = 700, MinWidth = 700, MinHeight = 500, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var window = new Window { Owner = this, Title = "Preview Anki vocabulary changes", Width = mediaBatch ? 1200 : 1050, Height = 700, MinWidth = 700, MinHeight = 500, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var layout = new DockPanel { Margin = new Thickness(20) }; window.Content = layout;
-        var header = new TextBlock { Text = $"{plan.Notes.Count:N0} / {plan.Requested:N0} requested words · profile {plan.Profile}\nDestination: {NoteCreation.Destination} · Japanese note type\n"
-            + "Front uses the dictionary-preferred form and reading; English contains dictionary glosses. Anki decides how many cards each note generates.\n"
-            + (mediaBatch ? $"Source titles use the Media field when available. Sentence is populated only where shown below: {plan.Notes.Count(n => n.Sentence.Length > 0):N0} with a source sentence, {plan.Notes.Count(n => n.Sentence.Length == 0):N0} blank. Other fields remain blank.\n"
-                : "Other fields remain blank.\n")
+        string HeaderText() => $"{previewNotes.Count:N0} / {plan.Requested:N0} requested words · profile {plan.Profile}\nNew-note destination: {NoteCreation.Destination} · Japanese note type. Updates keep their current decks.\n"
+            + "Identical written words share one note, with definitions under each reading. Existing notes retain their definitions and review history.\n"
+            + (mediaBatch ? $"Source titles use the Media field when available. Sentence is populated only where shown below: {previewNotes.Count(n => n.Sentence.Length > 0):N0} with a source sentence, {previewNotes.Count(n => n.Sentence.Length == 0):N0} blank. Other fields remain blank.\n"
+                : "New notes leave other fields blank. Updates preserve existing fields.\n")
             + (plan.Notes.Count < plan.Requested ? "Only this many eligible words remain after duplicate and possible-match checks.\n" : "")
-            + (plan.Pending > 0 ? $"{plan.Pending:N0} pending attempts are excluded; use Check pending additions to reconcile them.\n" : ""), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 14) };
+            + (plan.Pending > 0 ? $"{plan.Pending:N0} pending attempts are excluded; use Check pending additions to reconcile them.\n" : "")
+            + (plan.DuplicateWords?.Count > 0 ? $"{plan.DuplicateWords.Count:N0} existing duplicate written words will be left unchanged; expand their list below.\n" : "")
+            + "Select words and choose Remove selected (or press Delete) to leave them out of this batch. This does not permanently exclude them.";
+        var header = new TextBlock { Text = HeaderText(), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 14) };
         DockPanel.SetDock(header, Dock.Top); layout.Children.Add(header);
+        if (plan.DuplicateWords?.Count > 0)
+        {
+            var duplicateDetails = new Expander { Header = $"Existing duplicate written words ({plan.DuplicateWords.Count:N0})", Margin = new Thickness(0, 0, 0, 10),
+                Content = new TextBox { Text = string.Join("\n", plan.DuplicateWords), IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
+                    MaxHeight = 110, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } };
+            DockPanel.SetDock(duplicateDetails, Dock.Top); layout.Children.Add(duplicateDetails);
+        }
         var footer = new StackPanel { Margin = new Thickness(0, 12, 0, 0) }; DockPanel.SetDock(footer, Dock.Bottom); layout.Children.Add(footer);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) }; footer.Children.Add(status);
         var buttons = new WrapPanel(); footer.Children.Add(buttons);
-        var create = new Button { Content = $"Create {plan.Notes.Count:N0} new notes" }; buttons.Children.Add(create);
+        string ApplyLabel() => $"Create {previewNotes.Count(n => n.Update is null):N0} · Update {previewNotes.Count(n => n.Update is not null):N0}";
+        var create = new Button { Content = ApplyLabel() }; buttons.Children.Add(create);
+        var remove = new Button { Content = "Remove selected", IsEnabled = false }; buttons.Children.Add(remove);
         var cancel = new Button { Content = "Cancel" }; buttons.Children.Add(cancel);
         var details = new TextBox { IsReadOnly = true, Height = 110, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 12, 0, 0) };
         DockPanel.SetDock(details, Dock.Bottom); layout.Children.Add(details);
-        var grid = new DataGrid { ItemsSource = plan.Notes, SelectionMode = DataGridSelectionMode.Single };
-        foreach (var (label, path, width) in new[] { ("Priority", "Tier", 90), ("Front", "Front", 220), ("English", "Meaning", 400) })
+        var grid = new DataGrid { ItemsSource = previewNotes, SelectionMode = DataGridSelectionMode.Extended,
+            SelectionUnit = DataGridSelectionUnit.FullRow, IsReadOnly = true, CanUserDeleteRows = false };
+        foreach (var (label, path, width) in new[] { ("Action", "Action", 115), ("Priority", "Tier", 90), ("Front", "Front", 220), ("English", "Meaning", 400) })
             grid.Columns.Add(new DataGridTextColumn { Header = label, Binding = new Binding(path), Width = width });
         if (mediaBatch)
             foreach (var (label, path, width) in new[] { ("Source sentence (blank when unavailable)", "Sentence", 380), ("Media / sentence source", "Media", 220) })
                 grid.Columns.Add(new DataGridTextColumn { Header = label, Binding = new Binding(path), Width = width });
-        grid.SelectionChanged += (_, _) => { if (grid.SelectedItem is NewVocabularyNote note) details.Text = note.Front + "\n" + note.Meaning + "\nJMdict " + note.EntryId
-            + (mediaBatch ? "\nSentence: " + (note.Sentence.Length == 0 ? "[blank]" : note.Sentence) + "\nMedia: " + note.Media : ""); };
+        grid.SelectionChanged += (_, _) =>
+        {
+            remove.IsEnabled = grid.IsEnabled && grid.SelectedItems.Count > 0;
+            details.Text = grid.SelectedItem is NewVocabularyNote note ? note.Action + (note.Update is {} update ? $" · note {update.BeforeNote.Id}\nBefore: {update.BeforeNote.SourceExpression}" : "")
+                + "\n" + note.Front + "\n" + note.Meaning + "\nJMdict " + string.Join(", ", note.EntryIds)
+                + (mediaBatch ? "\nSentence: " + (note.Sentence.Length == 0 ? "[blank]" : note.Sentence) + "\nMedia: " + note.Media : "") : "";
+        };
         grid.SelectedIndex = 0; layout.Children.Add(grid);
         var sending = false;
+        void RemoveSelected()
+        {
+            if (sending || !grid.IsEnabled) return;
+            var selected = grid.SelectedItems.Cast<NewVocabularyNote>().ToList();
+            if (selected.Count == 0) return;
+            var nextIndex = grid.SelectedIndex;
+            foreach (var note in selected) previewNotes.Remove(note);
+            header.Text = HeaderText();
+            create.Content = ApplyLabel();
+            create.IsEnabled = previewNotes.Count > 0;
+            grid.SelectedIndex = Math.Min(nextIndex, previewNotes.Count - 1);
+            status.Text = $"Words removed from this batch: {plan.Notes.Count - previewNotes.Count:N0}. Removed words may appear in future previews.";
+        }
+        remove.Click += (_, _) => RemoveSelected();
+        grid.PreviewKeyDown += (_, args) => { if (args.Key == Key.Delete) { RemoveSelected(); args.Handled = true; } };
+        create.IsEnabled = previewNotes.Count > 0;
         window.Closing += (_, args) => { if (sending) args.Cancel = true; };
         cancel.Click += (_, _) => window.Close();
         TaskCompletionSource<CreationResult?> completion = new();
         window.Closed += (_, _) => completion.TrySetResult(null);
         create.Click += async (_, _) =>
         {
-            sending = true; create.IsEnabled = cancel.IsEnabled = false;
+            if (sending || previewNotes.Count == 0) return;
+            var selectedPlan = plan with { Notes = previewNotes.ToList() };
+            sending = true; create.IsEnabled = cancel.IsEnabled = remove.IsEnabled = grid.IsEnabled = false;
             try
             {
                 var progress = new Progress<string>(message => status.Text = message);
-                var result = await Task.Run(() => NoteCreation.Create(client, plan, selectedCoverage, imported, chosenSettings, journal,
+                var result = await Task.Run(() => NoteCreation.Create(client, selectedPlan, selectedCoverage, imported, chosenSettings, journal,
                     attempts => store.SaveCoverageDecisions(imported.CollectionKey, "creation", attempts), progress));
                 completion.TrySetResult(result); sending = false; window.Close();
             }
@@ -92,7 +131,7 @@ public partial class MainWindow
         window.ShowDialog();
         var outcome = await completion.Task;
         if (outcome is null) return;
-        CreationStatus.Text = $"Created {outcome.Added.Count:N0} new notes in {NoteCreation.Destination}; {outcome.Skipped:N0} skipped after rechecking. "
+        CreationStatus.Text = $"Created {outcome.Added.Count(a => !a.Updated):N0} notes; updated {outcome.Added.Count(a => a.Updated):N0} existing notes; {outcome.Skipped:N0} skipped after rechecking. "
             + (outcome.Error ?? "Daily limits were not changed.");
         var identityError = false;
         try { SaveGeneratedMatches(imported.CollectionKey, journal); }
@@ -131,13 +170,7 @@ public partial class MainWindow
     private void SaveGeneratedMatches(string collection, List<CreationAttempt> journal)
     {
         var matches = store.LoadCoverageDecisions<MatchDecision>(collection, "matches");
-        var changed = false;
-        foreach (var attempt in journal.Where(a => a.State == "Added" && a.NoteId is not null && a.Fingerprint is not null))
-            if (matches.All(m => m.NoteId != attempt.NoteId))
-            {
-                matches.Add(new(attempt.NoteId!.Value, attempt.Fingerprint!, attempt.EntryId, Origin: "Generated"));
-                changed = true;
-            }
-        if (changed) store.SaveCoverageDecisions(collection, "matches", matches);
+        var updated = NoteCreation.GeneratedMatches(matches, journal);
+        store.SaveCoverageDecisions(collection, "matches", updated);
     }
 }
