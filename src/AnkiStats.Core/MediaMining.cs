@@ -45,7 +45,7 @@ public static class MediaMining
                     form?.Reading ?? entry.Readings[0].Text, entry.Meaning,
                     string.Join(" / ", (entry.Common ? new[] { "Common" } : []).Concat(entry.Levels)),
                     g.Count(), g.Sum(w => w.Uses), string.Join(" · ", g.Select(w => w.Corpus.Title).Order(StringComparer.Ordinal)),
-                    entry.Common || entry.Levels.Count > 0, example?.Sentence ?? "", example?.Corpus.Title ?? "");
+                    entry.StudyEligible && (entry.Common || entry.Levels.Count > 0), example?.Sentence ?? "", example?.Corpus.Title ?? "");
             });
         return words.Where(w => w.Eligible == eligible && w.TitleCount >= minimumTitles)
             .Select(w => w.Sentence.Length == 0 && examples.TryGetValue(w.EntryId, out var example)

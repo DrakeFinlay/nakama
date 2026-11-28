@@ -169,6 +169,12 @@ public partial class MainWindow
         var journal = store.LoadCoverageDecisions<CreationAttempt>(imported.CollectionKey, "creation");
         SaveGeneratedMatches(imported.CollectionKey, journal);
         var progress = new Progress<string>(report);
+        if (selectedCoverage.Reference.Metadata.SenseVersion < 1)
+        {
+            var reference = await Task.Run(() => ReferenceStore.Download(progress, token), token);
+            vocabularyMatcher = await Task.Run(() => new VocabularyMatcher(reference), token);
+            selectedCoverage = selectedCoverage with { Reference = reference };
+        }
         var plan = await Task.Run(() => NoteCreation.PrepareMedia(client, selectedCoverage, imported, chosenSettings, words, count, journal, progress, token,
             store.LoadCoverageDecisions<MatchDecision>(imported.CollectionKey, "matches")), token);
         token.ThrowIfCancellationRequested();

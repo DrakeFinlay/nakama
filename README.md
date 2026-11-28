@@ -78,6 +78,7 @@ When upgrading an existing selection, the app creates **日本語**, **漢字**,
 ## Measurements
 
 - Word Coverage's **All entries** row shows the entire installed English JMdict snapshot, including entries outside Common/JLPT lists. **In database** counts distinct confirmed dictionary entries in the active profile, including Suspended; the snapshot's entry count is the denominator. Overview repeats the total. It reuses existing matching results without extra Anki queries or another matching pass.
+- Common/JLPT study totals and automatic Word Coverage generation exclude interjections (including greetings), onomatopoeia, all usually-kana entries (even with common kanji), and the fish-remains あら entry. These remain in All entries and overall database totals. The rule also applies to previously installed reference data without reinstalling it.
 
 - **Learning Patterns** ranks difficulty candidates in the active profile using three or more recorded Again answers during ordinary reviews. Historical counts, current Anki lapse counters, and six-month counts are shown separately. 日本語::永遠 is known and excluded from difficulty rankings; Seen in Immersion is ignored. 日本語::Suspended and 漢字::Relearn are recovery groups, including new/suspended cards, while 漢字::Unused is reference data excluded from rankings. Recovery placement is a separate signal, not proof of repeated failure. Cross-deck comparison uses both imported Japanese/Kanji trees and includes known words only as context. Shared patterns cover explicit same readings, single-kanji reading families, one-character written-form differences, and English-gloss overlap. Findings are candidate associations, not diagnoses; Japanese failures may involve reading or meaning. Ambiguous compound readings remain unresolved without a dictionary. Double-click a card for IDs and its latest ordinary review evidence. Grammar is excluded.
 - Overview's **Recorded review time** sums positive Anki answer durations for the active profile across all history. **Time Analysis** adds All history, Last 30 days, Last 90 days, and Last 6 months filters; daily/weekly time charts with all-history and recent average lines; mean/median seconds per answer; weekday/hour breakdowns; and exact daily/weekly tables. Six months runs inclusively from the current study date minus six calendar months through today. Study days use Calendar's 4 AM cutoff, while hour buckets use local clock hours. Daily averages include zero-review dates from the later of the selected start or first available answer through today; weekly averages are daily averages × 7. Current days and edge weeks may be partial. Missing/nonpositive durations do not contribute to time metrics but retain their activity counts. These are recorded, potentially capped answer times, not uncapped wall-clock study time.
@@ -132,6 +133,12 @@ of the same entry still count once. Spacing before annotations and numeric
 headwords are supported. Dictionary-backed phonetic separators, such as letter
 names in an acronym, join only when none of the alternatives match separately.
 
+For example, `白馬[しろうま・はくま]` declares both readings as already on the
+card. Each independently matched reading counts for tracking under that card's
+deck, and neither is offered as a missing new card. A saved single-entry mapping
+also retains the other independently matched explicit readings. Refresh Nakama
+after editing cards; preview and Create repeat the duplicate check against live Anki.
+
 An exact kanji spelling with a unique one-edit reading discrepancy (substitution,
 insertion, deletion, or adjacent transposition, with readings at least four
 characters long) can count with a **Reading warning**. It remains in **Needs
@@ -179,7 +186,10 @@ Install [AnkiConnect](https://ankiweb.net/shared/info/2055492159) in Anki and re
 Anki once. Keep Anki open on the same profile selected in Nakama. Inspect,
 preview, save settings, and refresh without closing Anki. In Word Coverage, enter a positive whole number under **Add missing
 words to Anki**, select **Preview new notes**, review the batch, and select
-**Create … new notes**. Preview and Cancel never add anything.
+**Create … · Update …**. Preview and Cancel leave Anki unchanged.
+Select one or more preview rows and choose **Remove selected** or press Delete
+to trim the batch. Counts update and Create is disabled when no rows remain.
+Removed words may appear in later previews; removal does not change dataset eligibility.
 
 Selection is random without replacement within **N5 → N4 → N3 → N2 → N1 → Common**.
 It spills into the next tier, counts overlapping dictionary IDs once, and excludes
@@ -191,11 +201,19 @@ the eligible sets are exhausted.
 
 New notes always use the existing **Japanese** note type in **日本語::勉強してる**.
 Front uses JMdict's common-form and usually-kana preferences with a compatible
-reading (`食べる[たべる]`, but `ありがとう`). These are dictionary preferences,
+reading (`食べる[たべる]`). These are dictionary preferences,
 not a corpus frequency ranking. English contains dictionary glosses; Sentence,
 Media, and other fields are blank. Anki's note templates determine the number of
 cards. Daily limits and scheduling settings stay unchanged. The first preview
 may update the pinned reference snapshot to retain preferred-form metadata.
+
+Entries with the same preferred written word share a note, for example
+`角[かく・つの・かど]`, with numbered definitions grouped by reading. If a unique
+note already has that written word, the preview offers an update that preserves
+its definitions and appends missing readings/meanings. Existing duplicate words
+are reported and left untouched. One expanded note satisfies every covered
+dictionary entry in Word Coverage while retaining its actual cards and review
+history. Other fields, tags, decks and schedules are preserved on updates.
 
 The app verifies the running profile, note type, fields, and destination deck.
 AnkiConnect uses only `127.0.0.1:8765`; an optional API key can be entered in the
@@ -227,7 +245,7 @@ attribution identity used for recovery. Legacy tags are still recognized if reta
 
 ## Data safety
 
-The file importer copies an idle collection under an exclusive read-only file handle, refusing active journals. SQLite opens only the temporary private copy, never the original collection or its sidecars. The app never bypasses locks, checkpoints, or repairs the source. Unavailable collections and unsupported schemas produce a recovery message. Refresh, analysis, exports, and local mapping links do not change Anki records. Explicit Create adds new notes through AnkiConnect. The [Mappings popup](.docs/mappings.md#correcting-typos-in-existing-anki-notes) can also update an existing note's displayed expression/reading when its correction checkbox is enabled, with guarded Undo and read-back verification. It preserves your meaning and other fields. The app never writes the source database, sends scheduling changes, or runs card HTML or JavaScript. Anki changes can sync normally through Anki.
+The file importer copies an idle collection under an exclusive read-only file handle, refusing active journals. SQLite opens only the temporary private copy, never the original collection or its sidecars. The app never bypasses locks, checkpoints, or repairs the source. Unavailable collections and unsupported schemas produce a recovery message. Refresh, analysis, exports, and local mapping links do not change Anki records. The explicit Create/Update action adds notes or expands existing vocabulary readings and definitions through AnkiConnect. The [Mappings popup](.docs/mappings.md#correcting-typos-in-existing-anki-notes) can also update an existing note's displayed expression/reading when its correction checkbox is enabled, with guarded Undo and read-back verification. It preserves your meaning and other fields. The app never writes the source database, sends scheduling changes, or runs card HTML or JavaScript. Anki changes can sync normally through Anki.
 
 When Anki holds the collection or has an active journal, the shared reader imports through local AnkiConnect instead. It checks the running profile, preserves filtered cards' home decks, and rejects detected changes during the read. A first live read builds a baseline, which Fast Refresh uses on later runs. These batched API reads are not one database transaction. AnkiConnect cannot report orphaned reviews whose cards were deleted. Live imports label that count unavailable. Isolated/synthetic sessions never fall back to the user's running Anki.
 

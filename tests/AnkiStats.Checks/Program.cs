@@ -3,6 +3,11 @@ using AnkiStats.Core;
 using Microsoft.Data.Sqlite;
 
 var checkCount = 0;
+if (args.Length is 4 or 5 && args[0] == "--consolidate-vocabulary")
+{
+    if (args.Length == 5 && args[4] != "--apply") throw new ArgumentException("The only write option is --apply.");
+    await VocabularyConsolidationAudit.Run(args[1], args[2], args[3], args.Length == 5); return;
+}
 if (args is ["--seed-corrections-ui", var correctionsUiRoot]) { CoverageUiFixture.Create(correctionsUiRoot, mappings: true, corrections: true); Console.WriteLine("Synthetic correction fixture ready."); return; }
 if (args is ["--seed-mappings-ui", var mappingsUiRoot]) { CoverageUiFixture.Create(mappingsUiRoot, mappings: true); Console.WriteLine("Synthetic mappings fixture ready."); return; }
 if (args is ["--media-revalidate", var revalidateReference, var revalidateRoot])

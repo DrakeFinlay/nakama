@@ -5,12 +5,13 @@ using AnkiStats.Core;
 
 internal static class NoteCreationChecks
 {
-    private sealed class MockAnki : HttpMessageHandler
+    internal sealed class MockAnki : HttpMessageHandler
     {
         public string Profile = "Synthetic";
         public bool HasDeck = true;
         public long ModelId = 7;
         public bool LoseNextWrite;
+        public bool NoOpUpdate;
         public string[] Fields = ["Front", "English", "Sentence", "Media"];
         public readonly List<string> Actions = [];
         public readonly List<LiveAnkiNote> Notes = [];
@@ -31,13 +32,22 @@ internal static class NoteCreationChecks
                 "modelFieldNames" => Fields,
                 "findNotes" => Notes.Select(n => n.Id).ToArray(),
                 "notesInfo" => p.GetProperty("notes").EnumerateArray().Select(id => Notes.Single(n => n.Id == id.GetInt64()))
-                    .Select(n => new { noteId = n.Id, modelName = n.Model, tags = n.Tags, fields = n.Fields.ToDictionary(f => f.Key, f => new { value = f.Value, order = 0 }) }).ToArray(),
+                    .Select(n => new { noteId = n.Id, modelName = n.Model, tags = n.Tags, cards = new[] { n.Id }, fields = n.Fields.ToDictionary(f => f.Key, f => new { value = f.Value, order = 0 }) }).ToArray(),
+                "getDecks" => new Dictionary<string, long[]> { [NoteCreation.Destination] = Notes.Select(n => n.Id).ToArray() },
                 "canAddNotes" => p.GetProperty("notes").EnumerateArray().Select(n => !RejectFronts.Contains(n.GetProperty("fields").GetProperty("Front").GetString()!)
                     && !Notes.Any(existing => existing.Fields.GetValueOrDefault("Front") == n.GetProperty("fields").GetProperty("Front").GetString())).ToArray(),
                 "addNote" => Add(p.GetProperty("note")),
+                "updateNoteFields" => Update(p.GetProperty("note")),
                 _ => throw new Exception("Unexpected Anki action: " + action)
             };
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(new { result, error = (string?)null }), Encoding.UTF8, "application/json") };
+        }
+        private object? Update(JsonElement note)
+        {
+            var current = Notes.Single(n => n.Id == note.GetProperty("id").GetInt64());
+            if (!NoOpUpdate) foreach (var field in note.GetProperty("fields").EnumerateObject()) current.Fields[field.Name] = field.Value.GetString()!;
+            if (LoseNextWrite) { LoseNextWrite = false; throw new HttpRequestException("Synthetic lost response after update"); }
+            return null;
         }
         private long Add(JsonElement note)
         {
@@ -132,6 +142,31 @@ internal static class NoteCreationChecks
         var thanksRef = reference with { Entries = [thanks] };
         var variantInventory = new AnkiInventory([new(777, "Japanese", new() { ["Front"] = "ありがとう", ["English"] = "thanks" }, [])], ["Front", "English"]);
         check(NoteCreation.LiveExclusions(new(thanksRef), variantInventory, imported, settings).Contains("9001"), "live kana variant blocks duplicate kanji-entry creation across decks");
+        var horseRef = reference with { Entries = [
+            new("9101", ["白馬"], [new("しろうま", ["*"])], "white horse", true, ["N5"], new("白馬", "しろうま")),
+            new("9102", ["白馬"], [new("はくま", ["*"])], "white horse", true, ["N5"], new("白馬", "はくま"))] };
+        var horseMatcher = new VocabularyMatcher(horseRef);
+        var horseNote = new NoteRecord(778, "白馬", "", "white horse", "Vocabulary", "Japanese", "白馬[しろうま・はくま]");
+        var horseSource = new ImportedCollection { Notes = [horseNote], Cards = [new(778, 778, "日本語::永遠", 2, 2, 0)] };
+        var horseDecision = new MatchDecision(778, VocabularyMatcher.Fingerprint(horseNote), "9101");
+        var horseCoverage = horseMatcher.Analyze(horseSource, [horseDecision]);
+        check(horseCoverage.Known.SetEquals(["9101", "9102"]) && horseCoverage.Database.SetEquals(horseCoverage.Known),
+            "bracket-only white horse card completes both readings with a preserved source expression and saved single-entry link");
+        check(!NoteCreation.Candidates(horseCoverage, new HashSet<string>()).Any(), "neither completed reading is a missing vocabulary candidate");
+        var horseMock = new MockAnki(); using var horseClient = new AnkiConnectClient(handler: horseMock);
+        var emptyHorseCoverage = horseMatcher.Analyze(imported);
+        var horsePlan = await NoteCreation.Prepare(horseClient, emptyHorseCoverage, imported, settings, 2, []);
+        horseMock.Notes.Add(new(778, "Japanese", new() { ["Front"] = horseNote.SourceExpression, ["English"] = horseNote.Meaning }, []));
+        check(NoteCreation.LiveExclusions(horseMatcher, new(horseMock.Notes, horseMock.Fields.ToList()), imported, settings, [horseDecision])
+            .SetEquals(["9101", "9102"]), "live duplicate check blocks both bracket-only readings despite a saved single-entry link");
+        var horseResult = await NoteCreation.Create(horseClient, horsePlan with { MatchDecisions = [horseDecision] }, emptyHorseCoverage, imported, settings, [], _ => { });
+        check(horsePlan.Notes.Count == 1 && horsePlan.Notes.Single().EntryIds.Count == 2
+            && horseResult.Error is null && horseResult.Skipped == 1 && horseResult.Added.Count == 0 && !horseMock.Actions.Contains("addNote"),
+            "multi-reading card added after preview prevents either reading being created");
+        var horsePreviewBlocked = false;
+        try { await NoteCreation.Prepare(horseClient, emptyHorseCoverage, imported, settings, 2, [], matchingDecisions: [horseDecision]); }
+        catch (InvalidOperationException e) { horsePreviewBlocked = e.Message.StartsWith("No eligible missing words"); }
+        check(horsePreviewBlocked, "live bracket-only readings cannot enter a new preview from stale imported coverage");
         var ambiguousRef = reference with { Entries = [thanks with { Id = "9002", Spellings = ["生"], Readings = [new("せい", ["*"])] }, thanks with { Id = "9003", Spellings = ["制"], Readings = [new("せい", ["*"])] }] };
         var ambiguousInventory = new AnkiInventory([new(776, "Japanese", new() { ["Front"] = "せい", ["English"] = "" }, [])], ["Front", "English"]);
         check(NoteCreation.LiveExclusions(new(ambiguousRef), ambiguousInventory, imported, settings).IsSupersetOf(new[] { "9002", "9003" }), "ambiguous live notes prevent automatic possible-duplicate creation");
@@ -185,5 +220,6 @@ internal static class NoteCreationChecks
         var preferred = CoverageReferenceStore.Build(raw, []);
         check(preferred.Metadata.FormSelectionVersion == 1 && preferred.Entries[0].StudyForm == new CardStudyForm("ありがとう", "ありがとう"), "reference builder preserves usually-kana spelling preference");
         check(preferred.Entries[1].StudyForm == new CardStudyForm("食べる", "たべる"), "reference builder chooses common written form with compatible reading");
+        await ConsolidationChecks.Run(check, sandbox);
     }
 }

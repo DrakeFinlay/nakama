@@ -45,7 +45,7 @@ public static class MediaAnalysis
         foreach (var group in corpus.Words.Where(w => w.EntryId is not null && entries.ContainsKey(w.EntryId)).GroupBy(w => w.EntryId!))
         {
             var entry = entries[group.Key];
-            var eligible = entry.Common || entry.Levels.Count > 0;
+            var eligible = entry.StudyEligible && (entry.Common || entry.Levels.Count > 0);
             var status = coverage.Database.Contains(entry.Id) ? "In Anki" : pending.Contains(entry.Id) ? "Needs review" : eligible ? "Remaining" : "Not in Anki";
             rows.Add(new(entry.Id, entry.StudyForm?.Written ?? entry.Spellings.FirstOrDefault() ?? entry.Readings[0].Text,
                 entry.StudyForm?.Reading ?? entry.Readings[0].Text, entry.Meaning,

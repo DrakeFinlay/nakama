@@ -6,10 +6,20 @@ namespace AnkiStats.Core;
 
 public sealed record DictionaryReading(string Text, List<string> AppliesTo);
 public sealed record CardStudyForm(string Written, string Reading);
+public sealed record DictionarySense(List<string> Glosses, List<string> Spellings, List<string> Readings);
 public sealed record DictionaryEntry(string Id, List<string> Spellings, List<DictionaryReading> Readings,
-    string Meaning, bool Common, List<string> Levels, CardStudyForm? StudyForm = null);
+    string Meaning, bool Common, List<string> Levels, CardStudyForm? StudyForm = null, string? StudyExclusion = null,
+    List<DictionarySense>? Senses = null)
+{
+    // The pinned ID index also upgrades installed bundles that predate retained sense tags.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? StudyExclusionReason => StudyExclusion ?? CoverageStudyEligibility.PinnedReason(Id);
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool StudyEligible => StudyExclusionReason is null;
+}
 public sealed record ReferenceMetadata(string DictionaryVersion, string DictionaryDate, string JlptVersion,
-    int UnlinkedJlptItems, string Attribution, string Rules = "JMdict entry coverage; common = news1/ichi1/spec1/spec2/gai1; OpenJLPT corrected memberships; family rules v1", int FormSelectionVersion = 0);
+    int UnlinkedJlptItems, string Attribution, string Rules = "JMdict entry coverage; common = news1/ichi1/spec1/spec2/gai1; OpenJLPT corrected memberships; family rules v1", int FormSelectionVersion = 0,
+    int SenseVersion = 0);
 public sealed record CoverageReference(ReferenceMetadata Metadata, List<DictionaryEntry> Entries);
 public sealed record MatchDecision(long NoteId, string Fingerprint, string? EntryId, bool Exclude = false, List<string>? AdditionalEntryIds = null, string Origin = "Manual")
 {
@@ -54,7 +64,7 @@ public sealed record CoverageAnalysis(List<VocabularyMatch> Matches, List<Covera
 /// <summary>Local dictionary lookup. No sentence tokenization, stemming, or network lookup.</summary>
 public sealed class VocabularyMatcher
 {
-    public const string DefinitionRules = "Definition evidence: one supported form and one supported meaning are sufficient; spellings/readings are alternatives, not a checklist. English gloss phrases distinguish otherwise compatible homophones. Exact normalized phrases outrank short phrase containment; ties and broad generic words do not resolve ambiguity. A unique Japanese match with unverified English wording remains credited with a definition warning rather than treating a paraphrase as proven wrong. Explicit manual corrections override automatic evidence.";
+    public const string DefinitionRules = "Definition evidence: one supported form and one supported meaning are sufficient; spellings/readings are alternatives, not a checklist. English gloss phrases distinguish otherwise compatible homophones. Exact normalized phrases outrank short phrase containment; ties and broad generic words do not resolve ambiguity. A unique Japanese match with unverified English wording remains credited with a definition warning rather than treating a paraphrase as proven wrong. Explicit manual corrections override automatic evidence while retaining independently confirmed exact matches for explicitly declared vocabulary reading alternatives.";
     public const string MatchingRules = "Matching v3: exact script before kana-folded fallback; explicit reading alternatives resolved independently; separated phonetic segments join only when no alternative matches and a unique exact-form dictionary reading supports the whole; unique exact-kanji matches with a one-edit reading discrepancy (readings at least four characters; substitution, insertion, deletion, or adjacent transposition) count with a warning; unresolved alternatives receive no credit.";
     private readonly Dictionary<string, List<DictionaryEntry>> index = new(StringComparer.Ordinal);
     public IReadOnlyDictionary<string, DictionaryEntry> Entries { get; }
@@ -112,9 +122,13 @@ public sealed class VocabularyMatcher
         return (exactOnly || exact.Count > 0 ? exact : compatible).OrderBy(e => e.Id, StringComparer.Ordinal).ToList();
     }
     private sealed record Resolution(List<DictionaryEntry> Candidates, bool Confirmed, bool Warning, string Reason, bool ReadingMatched = true, bool DefinitionWarning = false);
-    private Resolution WithDefinition(Resolution resolution, string meaning)
+    private Resolution WithDefinition(Resolution resolution, string meaning, string? word = null)
     {
         if (string.IsNullOrWhiteSpace(meaning) || !resolution.ReadingMatched || resolution.Candidates.Count == 0) return resolution;
+        if (word is not null && word.Any(c => c is >= '一' and <= '龯') && resolution.Candidates.Count > 1
+            && resolution.Candidates.All(e => e.StudyForm?.Written == word && e.Spellings.Contains(word))
+            && DefinitionMatcher.IndependentlySupportsAll(meaning, resolution.Candidates.Select(e => e.Meaning)))
+            return resolution with { Confirmed = true, Reason = "Exact written word/reading and separate English definitions support each entry" };
         var scored = resolution.Candidates.Select(e => (Entry: e, Score: DefinitionMatcher.Score(meaning, e.Meaning))).ToList();
         var best = scored.Max(s => s.Score);
         var supported = scored.Where(s => s.Score == best && best > 0).ToList();
@@ -128,7 +142,7 @@ public sealed class VocabularyMatcher
     private Resolution Resolve(string word, string reading, string meaning)
     {
         var strict = Find(word, reading);
-        if (strict.Count > 0) return WithDefinition(new(strict, strict.Count == 1, false, strict.Count == 1 ? "Exact expression/reading match" : "Multiple dictionary entries; choose one"), meaning);
+        if (strict.Count > 0) return WithDefinition(new(strict, strict.Count == 1, false, strict.Count == 1 ? "Exact expression/reading match" : "Multiple dictionary entries; choose one"), meaning, word);
         var written = index.GetValueOrDefault(Key(word), []).Where(e => ExactForm(e, word)).ToList();
         // A bounded reading discrepancy is evidence only with an exact kanji spelling. Never fuzzy-match headwords or kana homophones.
         if (word.Any(c => c is >= '一' and <= '龯') && reading.Length >= 4)
@@ -177,7 +191,7 @@ public sealed class VocabularyMatcher
             {
                 var joined = Find(word, parsed.JoinedReading);
                 if (joined.Count == 1 && ExactForm(joined[0], word))
-                    resolutions = [WithDefinition(new(joined, true, false, "Separated phonetic segments match one complete dictionary reading"), note.Meaning)];
+                    resolutions = [WithDefinition(new(joined, true, false, "Separated phonetic segments match one complete dictionary reading"), note.Meaning, word)];
             }
             var candidates = resolutions.SelectMany(r => r.Candidates).DistinctBy(e => e.Id).ToList();
             if (note.Category == "Grammar" || candidates.Count == 0)
@@ -188,7 +202,7 @@ public sealed class VocabularyMatcher
             var definitionWarning = resolutions.Any(r => r.DefinitionWarning);
             foreach (var resolution in resolutions)
             {
-                if (resolution.Confirmed && note.Category == "Vocabulary") confirmed.Add(resolution.Candidates[0].Id);
+                if (resolution.Confirmed && note.Category == "Vocabulary") confirmed.UnionWith(resolution.Candidates.Select(e => e.Id));
                 else { unresolved = true; pending.UnionWith(resolution.Candidates.Select(c => c.Id)); }
             }
             if (confirmed.Count == 0 && candidates.Count > 0) { pending.UnionWith(candidates.Select(e => e.Id)); unresolved = true; }
@@ -204,11 +218,28 @@ public sealed class VocabularyMatcher
             {
                 if (decision.Origin == "Deferred" && decision.Fingerprint == fingerprint)
                 { status = "Manual cleanup"; reason = "Suggested match was not confirmed; awaiting manual cleanup"; confirmed.Clear(); pending.UnionWith(candidates.Select(c => c.Id)); unresolved = true; warning = definitionWarning = false; }
+                else if (decision.Origin == "Generated" && parsed.Readings.Count > 1 && !unresolved && confirmed.IsSupersetOf(decision.EntryIds)
+                    && decision.EntryIds.Count > 0 && decision.Fingerprint != fingerprint)
+                { reason = "Expanded generated note matched from its current explicit reading alternatives. " + reason; }
                 else if ((decision.Fingerprint != fingerprint && decision.Fingerprint != oldFingerprint && decision.Fingerprint != LegacyFingerprint(note))
                     || (!decision.Exclude && (decision.EntryIds.Count == 0 || decision.EntryIds.Any(id => !Entries.ContainsKey(id)))))
                 { status = "Stale decision"; reason = "The note or reference entry changed; review the saved decision"; confirmed.Clear(); pending.UnionWith(candidates.Select(c => c.Id)); unresolved = true; warning = definitionWarning = false; }
                 else if (decision.Exclude) { status = "Excluded"; reason = "Manually excluded from dictionary coverage"; confirmed.Clear(); pending.Clear(); unresolved = warning = definitionWarning = false; }
-                else { status = decision.Origin == "Generated" ? "Generated" : "Corrected"; reason = decision.Origin == "Generated" ? "Dictionary identity recorded during explicit note creation" : "Saved manual dictionary entries"; confirmed = decision.EntryIds.ToHashSet(); pending.Clear(); unresolved = warning = definitionWarning = false; }
+                else
+                {
+                    status = decision.Origin == "Generated" ? "Generated" : "Corrected";
+                    reason = decision.Origin == "Generated" ? "Dictionary identity recorded during explicit note creation" : "Saved manual dictionary entries";
+                    confirmed = decision.EntryIds.ToHashSet();
+                    // A saved single-entry link must not hide other readings explicitly studied on this card.
+                    // Retain only independently resolved, exact readings; ambiguous and near matches still need a decision.
+                    if (note.Category == "Vocabulary" && parsed.Readings.Count > 1)
+                    {
+                        var declared = resolutions.Where(r => r.Confirmed && r.ReadingMatched && !r.Warning).SelectMany(r => r.Candidates).Select(e => e.Id);
+                        confirmed.UnionWith(declared);
+                        if (confirmed.Count > decision.EntryIds.Count) reason += "; independently matched explicit readings retained";
+                    }
+                    pending.Clear(); unresolved = warning = definitionWarning = false;
+                }
             }
             matches.Add(new(note.Id, word, reading, note.Meaning, string.Join(", ", cards[note.Id].Select(c => c.Deck).Distinct()),
                 known, familiar, status, reason, confirmed.Order(StringComparer.Ordinal).ToList(), candidates, fingerprint, pending.Except(confirmed).ToList(), unresolved, warning, definitionWarning));
@@ -225,11 +256,11 @@ public sealed class VocabularyMatcher
         // Matching already covers the full reference. Overall totals reuse those
         // distinct-ID sets without another reference scan or any Anki requests.
         counts.Add(new("All entries", Reference.Entries.Count, knownIds.Count, familiarIds.Count, combined.Count, database.Count));
-        Add("Common", Reference.Entries.Where(e => e.Common));
+        Add("Common", Reference.Entries.Where(e => e.StudyEligible && e.Common));
         for (var level = 5; level >= 1; level--)
-            Add("N" + level, Reference.Entries.Where(e => e.Levels.Contains("N" + level)));
+            Add("N" + level, Reference.Entries.Where(e => e.StudyEligible && e.Levels.Contains("N" + level)));
         for (var level = 4; level >= 1; level--)
-            Add("Through N" + level, Reference.Entries.Where(e => e.Levels.Any(l => int.Parse(l[1..], CultureInfo.InvariantCulture) >= level)));
+            Add("Through N" + level, Reference.Entries.Where(e => e.StudyEligible && e.Levels.Any(l => int.Parse(l[1..], CultureInfo.InvariantCulture) >= level)));
         var customFamilies = (families ?? []).ToDictionary(f => f.EntryId, f => f.Family.Trim());
         // A deliberately small, documented family. Shared kanji, glosses, and mere xrefs are not sufficient evidence.
         string Family(string id) => customFamilies.TryGetValue(id, out var family) && family.Length > 0 ? "manual:" + family
@@ -245,7 +276,7 @@ public static class CoverageReport
 {
     public static string Markdown(CoverageAnalysis result, string list, bool absentDatabase, DateTimeOffset? generatedAt = null)
     {
-        bool InList(DictionaryEntry e) => list == "All entries" || (list == "Common" ? e.Common : list.StartsWith("Through N", StringComparison.Ordinal)
+        bool InList(DictionaryEntry e) => list == "All entries" || e.StudyEligible && (list == "Common" ? e.Common : list.StartsWith("Through N", StringComparison.Ordinal)
             ? e.Levels.Any(l => int.Parse(l[1..], CultureInfo.InvariantCulture) >= int.Parse(list[9..], CultureInfo.InvariantCulture)) : e.Levels.Contains(list));
         var present = absentDatabase ? result.Database : result.Combined;
         var missing = result.Reference.Entries.Where(InList).Where(e => !present.Contains(e.Id)).OrderBy(e => e.Spellings.FirstOrDefault() ?? e.Readings.First().Text, StringComparer.Ordinal).ToList();
@@ -256,6 +287,7 @@ public static class CoverageReport
         var meta = result.Reference.Metadata;
         text.AppendLine($"Reference: JMdict {meta.DictionaryVersion} ({meta.DictionaryDate}); OpenJLPT {meta.JlptVersion}. {meta.UnlinkedJlptItems} unlinked JLPT rows excluded from entry denominators.\n\n{meta.Rules}\n\n{meta.Attribution}\n");
         text.AppendLine(VocabularyMatcher.MatchingRules + "\n\n" + VocabularyMatcher.DefinitionRules + "\n");
+        text.AppendLine(CoverageStudyEligibility.Rules + "\n");
         var pending = result.Matches.SelectMany(m => m.ReviewEntryIds).ToHashSet();
         void Table(string heading, IEnumerable<DictionaryEntry> entries)
         {

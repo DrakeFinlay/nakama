@@ -136,6 +136,17 @@ override those deck rules. A reference row counts dictionary entries, not cards.
 N5–N1 are independent lists; Through N3 is the union of N5, N4, and N3. JLPT labels
 come from corrected OpenJLPT lists and can differ from Jisho.
 
+The acceptable learning-word dataset excludes all dictionary interjections
+(including greetings), onomatopoeia, all entries with a usually-kana (`uk`) sense,
+and JMdict 1586730, the 粗／荒／アラ entry
+for fish remains, flaws, and chaff. These entries do not contribute to Common/JLPT
+table numerators, denominators, cumulative rows, missing-word reports, or automatic
+Word Coverage generation. Usually-kana entries are excluded even if a kanji form
+is marked common. Kana spelling alone and word length are not exclusion tests.
+Excluded entries remain in **All entries**, overall database totals, and matching
+for existing notes. Older installed references receive this policy automatically;
+reinstalling reference data is unnecessary. See [the dataset rules](dictionary-and-coverage.md).
+
 **All entries** covers the entire installed English JMdict snapshot, including
 entries outside Common and JLPT lists. Its **In database** column is the running
 total of distinct confirmed dictionary entries in the active profile, including
@@ -168,6 +179,16 @@ One valid spelling/reading is enough; you do not need every alternative. Reading
 and Definition warnings can retain coverage while asking you to inspect the
 evidence. Partial matches count only their confirmed portion. Stem families are
 separate conservative groupings and do not change common/JLPT percentages.
+
+If your card covers several readings, keep them together in brackets, for example
+`白馬[しろうま・はくま]`. Nakama tracks both independently matched readings as
+present and follows the card's deck for Known/Familiar status. They do not need
+separate cards. Even a saved mapping to one entry retains the other independently
+matched explicit readings. Readings of the same dictionary entry count once.
+After changing a card, use **Fast Refresh**, then inspect its readings in **Word
+Coverage**. New-note preview and **Create** also check live Anki, so a card added
+after your last refresh or preview blocks new cards for either reading. Unknown
+or ambiguous readings still need review in **Mappings**.
 
 ## Explore Anki sentences
 
@@ -222,9 +243,13 @@ Refresh if live access requires it. Previous cached statistics remain available.
 1. Open Anki on the same profile that Nakama imported.
 2. In **Word Coverage → Add missing words to Anki**, enter a positive whole number.
 3. Select **Preview new notes** and review the proposed Front/English fields.
-4. Select **Create … new notes**, or Cancel to add nothing.
-5. Inspect the notes in Anki. Adjust your new-card limits manually if desired.
-6. Statistics and coverage refresh automatically. If that fails, use **Fast Refresh**
+4. To skip words, select one or more rows (Ctrl/Shift selects multiple), then choose
+   **Remove selected** or press **Delete**. The preview and Create count update.
+   Removal affects this batch only; it does not permanently exclude the word or
+   replace it with another candidate. Removing every word disables Create.
+5. Select **Create … · Update …**, or Cancel to leave Anki unchanged. Only remaining rows are sent.
+6. Inspect the notes in Anki. Adjust your new-card limits manually if desired.
+7. Statistics and coverage refresh automatically. If that fails, use **Fast Refresh**
    to retry; Anki can stay open. Successful notes remain in Anki even if refresh fails.
 
 Selection is random without repeats within N5 → N4 → N3 → N2 → N1 → Common.
@@ -235,11 +260,17 @@ Live checks cover mapped vocabulary throughout the running collection, including
 decks outside the active statistics selection, so a preview may offer fewer words
 than a missing-word report suggests.
 
-Notes use preferred dictionary forms such as `ありがとう` or `食べる[たべる]`,
+Notes use preferred dictionary forms such as `食べる[たべる]`,
 with English glosses. Sentence, Media, and other fields are blank. No tags are
 added. Hidden attribution in English retains the dictionary identity. Anki's
 templates control how many cards each note generates. The app does not change
-daily limits, existing notes, or scheduling settings.
+daily limits or scheduling settings. Entries with the same preferred written word
+share a note such as `角[かく・つの・かど]`, with definitions grouped by reading.
+The preview's Action column identifies an existing note that will gain missing
+readings/definitions. Its current definitions, other fields, decks, tags and
+review history are preserved. Existing duplicate written words are listed and
+left unchanged. Each covered dictionary entry receives statistical credit once;
+one expanded note remains one note and retains its existing cards.
 
 If creation stops with an uncertain response, keep/open Anki and use **Check
 pending additions** before requesting another batch. It checks what was actually

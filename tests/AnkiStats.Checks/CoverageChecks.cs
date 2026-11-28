@@ -39,6 +39,7 @@ internal static class CoverageChecks
     };
     public static void Run(Action<bool, string> check, string sandbox)
     {
+        StudyEligibilityChecks.Run(check, sandbox);
         var reference = Reference(); var matcher = new VocabularyMatcher(reference); var source = Collection();
         var result = matcher.Analyze(source);
         check(result.Matches.Count == 11, "coverage ignores kanji-category notes");

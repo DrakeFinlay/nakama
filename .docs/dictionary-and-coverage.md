@@ -17,6 +17,38 @@ profile. No additional dictionary matching pass or Anki access is needed. Export
 for that row include all reference entries that meet the chosen missing-word
 criterion; this potentially large report is generated only when requested.
 
+Common/JLPT rows, their cumulative unions, missing-word reports, and automatic
+Word Coverage note creation share a database-wide study eligibility rule.
+Entries with any JMdict interjection (`int`), onomatopoeia (`on-mim`), or
+usually-written-in-kana (`uk`) sense are
+excluded, including greetings and entries with another non-interjection sense.
+JMdict **1586730**, 粗／荒／アラ (fish remains, flaws, chaff), is also explicitly
+excluded. Usually-kana entries are excluded even when a kanji form is marked
+common. This covers よす (1310600), くるむ (2831360), よこす (1013140),
+またぐ (1267830), かっこ (1208240), and れんが (1559090), as well as other
+usually-kana entries such as りんご. Kana script alone, length, and English
+gloss wording are not exclusion tests.
+
+The note preview also lets you select one or more rows and choose **Remove
+selected** (or press Delete). This trims only the current batch, updates its
+counts, and disables Create if no words remain. It does not change the global
+acceptable learning-word dataset; removed words can appear in another preview.
+
+Excluded entries remain searchable/matchable dictionary identities and contribute
+to **All entries**, overall database totals, and existing-note tracking. Their
+source Common/JLPT memberships are preserved, but they contribute to neither
+numerators nor denominators of the study-list table. The same eligibility
+classification is used by Media's Common/JLPT grouping; explicit Media creation
+from the Other group remains available. Existing Anki notes are retained.
+
+New bundles retain a study exclusion reason. An embedded ID/reason index from the
+pinned, checksum-verified snapshot applies the rule to older installed bundles
+without a download. Regenerate it when changing source pins or the policy with
+`pwsh -File scripts/build-coverage-study-exclusions.ps1 -DictionaryZip <pinned-archive>`
+(PowerShell 7 or newer).
+The index is derived JMdict data under the attribution and CC BY-SA terms below;
+`CoverageStudyEligibility.Classify` and the generator use the same sense-tag rule.
+
 ## Source acquisition and storage
 
 [CoverageReferenceStore.cs](../src/AnkiStats.Core/CoverageReferenceStore.cs) pins
@@ -26,9 +58,10 @@ verifies SHA-256 for the dictionary archive and five level lists. Requests conta
 no note text, personal paths, or collection statistics.
 
 Build retains JMdict IDs, spellings, readings with spelling restrictions,
-distinct English glosses condensed into a string, common flags, linked JLPT
-memberships, and preferred study forms. It is not a full sense-by-sense semantic
-model. Common status follows the selected news1/ichi1/spec1/spec2/gai1 priority
+distinct English glosses condensed into a string, English sense groups with their
+spelling/reading restrictions, common flags, linked JLPT memberships, and preferred
+study forms. Sense groups format study notes; they do not provide exhaustive
+semantic analysis. Common status follows the selected news1/ichi1/spec1/spec2/gai1 priority
 rule. OpenJLPT links by JMdict ID; missing/unavailable links are counted and
 excluded rather than guessed. Corrected classifications intentionally take
 precedence over exact live Jisho tags.
@@ -55,6 +88,14 @@ Dictionary restrictions determine whether a reading applies to a written form.
 Explicit alternatives are resolved separately: several readings may support one
 entry once or different entries independently. Phonetic segments join only when
 none match separately and a unique exact-form dictionary reading verifies the join.
+
+A bracket-only card such as `白馬[しろうま・はくま]` supplies both readings for
+tracking and new-note exclusion. Valid saved manual or generated single-entry
+links retain other independently confirmed exact matches from explicit vocabulary
+reading alternatives. They do not infer unlisted readings or credit ambiguous or
+near matches. Explicit exclusions and stale-decision handling still apply. Live
+duplicate checks use the same matching rule at preview and creation, including
+when the imported snapshot predates the multi-reading card.
 
 ## English evidence and uncertainty
 
@@ -126,6 +167,31 @@ kana fallback when needed. This yields ありがとう and 食べる[たべる],
 corpus-based guarantee of the most frequent form. FormSelectionVersion identifies
 old bundles: coverage can read them, but creation requires preferred-form metadata.
 The [AnkiConnect guide](anki-connect.md) explains how creation reuses this engine.
+
+## Multiple readings on one study note
+
+Common/JLPT entries with the same exact preferred written word share a study note,
+including compounds. Each entry supplies its preferred compatible reading; rare
+dictionary alternatives and alternate spellings are not automatically added.
+Kana homophones and words that merely share individual kanji stay separate.
+`角[かく・つの・かど]` has numbered definitions under each reading, filtered by
+JMdict's sense restrictions. One note retains every covered dictionary ID; entry
+coverage credits each ID once while actual note/card counts retain their own units.
+Independent definitions can also confirm multiple entries with the same exact
+written word and reading; shared or generic gloss evidence alone remains ambiguous.
+
+If one existing Japanese vocabulary note has that written word, generation
+previews an update instead of another note. Its current readings and raw English
+content are preserved, missing reading/definition blocks are appended, and its
+cards, decks, tags, scheduling, Sentence, Media and review history are retained.
+Existing duplicate written words are reported and left unchanged. Complex fronts,
+unsupported readings, exclusions and pending writes prevent automatic expansion.
+Manually expanded generated notes are matched from their current explicit readings
+when those still support the original identity, rather than losing all coverage
+to an old generated fingerprint. Manual correction staleness rules still apply.
+
+New bundles use `SenseVersion = 1`. Word Coverage and Media creation upgrade older
+bundles from the pinned source before preparing notes.
 
 CoverageChecks, CoverageMatchingChecks, and DefinitionChecks exercise identity,
 restrictions, alternatives, warnings, homophones, definitions, decisions, families,

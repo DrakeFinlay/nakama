@@ -3,11 +3,19 @@ using System.Text.RegularExpressions;
 
 namespace AnkiStats.Core;
 
-public sealed record CreationAttempt(string EntryId, string State, long? NoteId = null, string? Fingerprint = null);
+public sealed record CreationAttempt(string EntryId, string State, long? NoteId = null, string? Fingerprint = null,
+    List<string>? AdditionalEntryIds = null, bool Updated = false, AnkiCorrectionReceipt? UpdateReceipt = null)
+{
+    public List<string> EntryIds => new[] { EntryId }.Concat(AdditionalEntryIds ?? []).Distinct().ToList();
+}
 public sealed record NewVocabularyNote(string EntryId, string Tier, string Word, string Reading, string Meaning, string Front,
-    string Sentence = "", string Media = "");
+    string Sentence = "", string Media = "", List<string>? AdditionalEntryIds = null, AnkiCorrectionReceipt? Update = null)
+{
+    public List<string> EntryIds => new[] { EntryId }.Concat(AdditionalEntryIds ?? []).Distinct().ToList();
+    public string Action => Update is null ? "Create" : "Update existing";
+}
 public sealed record CreationPlan(string Profile, long ModelId, List<string> Fields, List<NewVocabularyNote> Notes, int Requested, int Pending,
-    List<MatchDecision>? MatchDecisions = null);
+    List<MatchDecision>? MatchDecisions = null, List<string>? DuplicateWords = null);
 public sealed record CreationResult(List<CreationAttempt> Added, int Skipped, string? Error);
 
 public static class NoteCreation
@@ -44,20 +52,23 @@ public static class NoteCreation
     public static IEnumerable<NewVocabularyNote> Candidates(CoverageAnalysis coverage, ISet<string> excluded, Random? random = null)
     {
         random ??= Random.Shared;
+        var groups = new VocabularyConsolidation(coverage.Reference);
         var blocked = coverage.Database.Concat(coverage.Matches.SelectMany(m => m.ReviewEntryIds)).Concat(excluded).ToHashSet();
         var used = new HashSet<string>();
         foreach (var tier in Tiers)
         {
-            var entries = coverage.Reference.Entries.Where(e => !blocked.Contains(e.Id) && !used.Contains(e.Id)
+            var entries = coverage.Reference.Entries.Where(e => e.StudyEligible && !used.Contains(e.Id)
                 && (tier == "Common" ? e.Common : e.Levels.Contains(tier))).ToArray();
             random.Shuffle(entries);
             foreach (var entry in entries)
             {
-                if (!used.Add(entry.Id) || entry.StudyForm is not {} form || string.IsNullOrWhiteSpace(entry.Meaning)) continue;
-                var front = form.Written == form.Reading ? form.Written : form.Written + "[" + form.Reading + "]";
-                var parsed = VocabularyExpression.Parse(new(0, front, "", entry.Meaning, "Vocabulary", "Japanese"));
-                if (parsed.Error is not null || parsed.Readings.Count != 1 || VocabularyMatcher.Key(parsed.Readings[0]) != VocabularyMatcher.Key(form.Reading)) continue;
-                yield return new(entry.Id, tier, form.Written, form.Reading, entry.Meaning, front);
+                if (used.Contains(entry.Id) || entry.StudyForm is null || string.IsNullOrWhiteSpace(entry.Meaning)) continue;
+                var group = groups.For(entry);
+                if (group.EntryIds.Count == 0 || group.EntryIds.All(blocked.Contains) || group.EntryIds.Any(used.Contains)) continue;
+                used.UnionWith(group.EntryIds);
+                var parsed = VocabularyExpression.Parse(new(0, group.Front, "", group.Meaning, "Vocabulary", "Japanese"));
+                if (parsed.Error is not null || parsed.Readings.Count != group.Definitions.Count) continue;
+                yield return VocabularyConsolidation.New(group, tier);
             }
         }
     }
@@ -65,8 +76,8 @@ public static class NoteCreation
     {
         var fields = fieldNames.ToDictionary(f => f, _ => "");
         fields["Front"] = WebUtility.HtmlEncode(note.Front);
-        fields["English"] = WebUtility.HtmlEncode(note.Meaning)
-            + "<!-- JMdict © EDRDG; https://www.edrdg.org/jmdict/j_jmdict.html ; CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ ; entry " + note.EntryId + " -->";
+        fields["English"] = VocabularyConsolidation.Html(note.Meaning)
+            + string.Concat(note.EntryIds.Select(id => "<!-- JMdict © EDRDG; https://www.edrdg.org/jmdict/j_jmdict.html ; CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ ; entry " + id + " -->"));
         if (fields.ContainsKey("Sentence")) fields["Sentence"] = WebUtility.HtmlEncode(note.Sentence);
         if (fields.ContainsKey("Media")) fields["Media"] = WebUtility.HtmlEncode(note.Media);
         return new { deckName = Destination, modelName = "Japanese", fields,
@@ -81,15 +92,16 @@ public static class NoteCreation
         List<MatchDecision>? matchingDecisions = null)
     {
         var entries = coverage.Reference.Entries.ToDictionary(e => e.Id);
+        var groups = new VocabularyConsolidation(coverage.Reference);
         IEnumerable<NewVocabularyNote> Notes()
         {
             foreach (var word in words.DistinctBy(w => w.EntryId))
             {
-                if (!entries.TryGetValue(word.EntryId, out var entry) || entry.StudyForm is not {} form || string.IsNullOrWhiteSpace(entry.Meaning)) continue;
-                var front = form.Written == form.Reading ? form.Written : form.Written + "[" + form.Reading + "]";
-                var parsed = VocabularyExpression.Parse(new(0, front, "", entry.Meaning, "Vocabulary", "Japanese"));
-                if (parsed.Error is not null || parsed.Readings.Count != 1 || VocabularyMatcher.Key(parsed.Readings[0]) != VocabularyMatcher.Key(form.Reading)) continue;
-                yield return new(entry.Id, word.Eligible ? "Common / JLPT" : "Other", form.Written, form.Reading, entry.Meaning, front,
+                if (!entries.TryGetValue(word.EntryId, out var entry) || entry.StudyForm is null || string.IsNullOrWhiteSpace(entry.Meaning)) continue;
+                var group = groups.For(entry);
+                var parsed = VocabularyExpression.Parse(new(0, group.Front, "", group.Meaning, "Vocabulary", "Japanese"));
+                if (group.EntryIds.Count == 0 || parsed.Error is not null || parsed.Readings.Count != group.Definitions.Count) continue;
+                yield return VocabularyConsolidation.New(group, word.Eligible ? "Common / JLPT" : "Other",
                     word.Sentence, word.Sentence.Length > 0 ? word.SentenceSource : word.Titles);
             }
         }
@@ -98,10 +110,11 @@ public static class NoteCreation
 
     private static async Task<CreationPlan> PrepareCandidates(AnkiConnectClient client, CoverageAnalysis coverage, ImportedCollection imported, Settings settings,
         int requested, List<CreationAttempt> journal, IEnumerable<NewVocabularyNote> candidates, IProgress<string>? progress, CancellationToken token = default,
-        List<MatchDecision>? matchingDecisions = null)
+        List<MatchDecision>? matchingDecisions = null, bool updatesOnly = false)
     {
         token.ThrowIfCancellationRequested();
         if (requested <= 0) throw new ArgumentOutOfRangeException(nameof(requested), "Enter a positive number of words.");
+        if (imported.IsSynthetic) throw new InvalidOperationException("Anki writes are disabled for synthetic collections.");
         if (coverage.Reference.Metadata.FormSelectionVersion < 1) throw new InvalidOperationException("Update reference data to retain preferred study forms before creating notes.");
         var model = imported.Metadata.NoteTypes.Find(t => t.Name == "Japanese") ?? throw new InvalidOperationException("The imported collection has no Japanese note type.");
         var mapping = settings.Mappings.Find(m => m.NoteTypeId == model.Id && m.Category == "Vocabulary");
@@ -114,23 +127,74 @@ public static class NoteCreation
             new MatchDecision(m.NoteId, m.Fingerprint, m.EntryIds.FirstOrDefault(), AdditionalEntryIds: m.EntryIds.Skip(1).ToList())).ToList();
         var excluded = LiveExclusions(new VocabularyMatcher(coverage.Reference), inventory, imported, settings, matchingDecisions);
         excluded.UnionWith(coverage.Database.Concat(coverage.Matches.SelectMany(m => m.ReviewEntryIds)));
-        excluded.UnionWith(journal.Where(a => a.State is "Added" or "Pending").Select(a => a.EntryId));
+        var pending = journal.Where(a => a.State == "Pending").SelectMany(a => a.EntryIds).ToHashSet();
+        excluded.UnionWith(journal.Where(a => a.State is "Added" or "Pending").SelectMany(a => a.EntryIds));
+        var liveWords = MappedVocabulary(inventory, imported, settings).GroupBy(n => VocabularyExpression.Parse(n.Note).Word)
+            .ToDictionary(g => g.Key, g => g.ToList());
+        var duplicates = liveWords.Where(p => p.Value.Count > 1 && p.Key.Any(c => c is >= '一' and <= '龯'))
+            .Select(p => p.Key + ": " + string.Join(", ", p.Value.Select(n => n.Note.Id))).ToList();
+        var context = new CreationPlanContext(profile, model.Id, inventory.ModelFields,
+            mapping.Reading >= 0 ? model.Fields[mapping.Reading] : null);
+        var groups = new VocabularyConsolidation(coverage.Reference);
         var selected = new List<NewVocabularyNote>(); var fronts = new HashSet<string>(); var ids = new HashSet<string>();
         foreach (var candidate in candidates)
         {
             token.ThrowIfCancellationRequested();
-            if (excluded.Contains(candidate.EntryId) || !ids.Add(candidate.EntryId) || !fronts.Add(candidate.Front)) continue;
+            if (candidate.EntryIds.Any(pending.Contains) || !updatesOnly && candidate.EntryIds.Any(ids.Contains) || !fronts.Add(candidate.Word)) continue;
+            if (liveWords.TryGetValue(candidate.Word, out var existing))
+            {
+                if (existing.Count > 1)
+                {
+                    continue;
+                }
+                var target = existing[0];
+                if (target.Live.Model != "Japanese" || matchingDecisions.Any(d => d.NoteId == target.Note.Id && (d.Exclude || d.Origin == "Deferred"))) continue;
+                var group = groups.Find(candidate.Word) ?? groups.For(coverage.Reference.Entries.Single(e => e.Id == candidate.EntryId));
+                NewVocabularyNote? update;
+                try { update = VocabularyConsolidation.Expand(group, target.Live, context, candidate.Tier); }
+                catch (InvalidOperationException) { continue; } // Complex markup needs manual editing; never create a second note.
+                if (update is null) continue;
+                selected.Add(update); ids.UnionWith(update.EntryIds);
+                if (selected.Count == requested) break;
+                continue;
+            }
+            if (updatesOnly || candidate.EntryIds.Any(excluded.Contains)) continue;
             progress?.Report($"Preparing missing vocabulary… {selected.Count:N0} / {requested:N0} ready; checking {candidate.Front}");
             var allowed = await client.Call<bool[]>("canAddNotes", new { notes = new[] { Payload(candidate, inventory.ModelFields) } });
             token.ThrowIfCancellationRequested();
             if (allowed.Length != 1) throw new InvalidDataException("Anki returned an invalid duplicate-check response.");
             if (!allowed[0]) continue;
+            ids.UnionWith(candidate.EntryIds);
             selected.Add(candidate with { Sentence = inventory.ModelFields.Contains("Sentence") ? candidate.Sentence : "",
                 Media = inventory.ModelFields.Contains("Media") ? candidate.Media : "" });
             if (selected.Count == requested) break;
         }
-        if (selected.Count == 0) throw new InvalidOperationException("No eligible missing words remain in this batch after live duplicate, possible-match and pending-attempt checks. Check pending additions or review uncertain matches if needed.");
-        return new(profile, model.Id, inventory.ModelFields, selected, requested, journal.Count(a => a.State == "Pending"), matchingDecisions);
+        if (selected.Count == 0 && !updatesOnly) throw new InvalidOperationException("No eligible missing words remain in this batch after live duplicate, possible-match and pending-attempt checks. Check pending additions or review uncertain matches if needed."
+            + (duplicates.Count > 0 ? " Existing duplicate words left unchanged: " + string.Join("; ", duplicates) : ""));
+        return new(profile, model.Id, inventory.ModelFields, selected, updatesOnly ? selected.Count : requested,
+            journal.Count(a => a.State == "Pending"), matchingDecisions, duplicates.Distinct().ToList());
+    }
+
+    private static IEnumerable<(LiveAnkiNote Live, NoteRecord Note)> MappedVocabulary(AnkiInventory inventory, ImportedCollection imported, Settings settings)
+    {
+        foreach (var live in inventory.Notes)
+        {
+            var type = imported.Metadata.NoteTypes.Find(t => t.Name == live.Model);
+            var map = settings.Mappings.Find(m => m.NoteTypeId == type?.Id && m.Category == "Vocabulary");
+            if (type is null || map is null) continue;
+            string Field(int index) => index < 0 || index >= type.Fields.Count ? "" : TextNormalizer.Clean(live.Fields.GetValueOrDefault(type.Fields[index], ""));
+            yield return (live, new(live.Id, Field(map.Expression), Field(map.Reading), Field(map.Meaning), "Vocabulary", live.Model, Field(map.Expression)));
+        }
+    }
+
+    public static Task<CreationPlan> PrepareConsolidation(AnkiConnectClient client, CoverageAnalysis coverage, ImportedCollection imported, Settings settings,
+        List<CreationAttempt> journal, List<MatchDecision>? matchingDecisions = null, IProgress<string>? progress = null)
+    {
+        var groups = new VocabularyConsolidation(coverage.Reference);
+        var candidates = groups.Groups.Where(g => g.EntryIds.Count > 1 || g.Definitions.Count > 1)
+            .Select(g => VocabularyConsolidation.New(g, "Common / JLPT"));
+        return PrepareCandidates(client, coverage, imported, settings, int.MaxValue, journal, candidates, progress,
+            matchingDecisions: matchingDecisions, updatesOnly: true);
     }
     public static async Task<CreationResult> Create(AnkiConnectClient client, CreationPlan plan, CoverageAnalysis coverage, ImportedCollection imported, Settings settings,
         List<CreationAttempt> journal, Action<List<CreationAttempt>> persist, IProgress<string>? progress = null)
@@ -141,10 +205,28 @@ public static class NoteCreation
             var inventory = await AnkiConnection.ReadInventory(client, plan.Profile, plan.ModelId, progress);
             if (!inventory.ModelFields.SequenceEqual(plan.Fields)) throw new InvalidOperationException("Japanese fields changed after preview. Prepare a new batch.");
             var blocked = LiveExclusions(new VocabularyMatcher(coverage.Reference), inventory, imported, settings, plan.MatchDecisions);
-            blocked.UnionWith(journal.Where(a => a.State is "Pending" or "Added").Select(a => a.EntryId));
+            blocked.UnionWith(journal.Where(a => a.State is "Pending" or "Added").SelectMany(a => a.EntryIds));
             foreach (var note in plan.Notes)
             {
-                if (blocked.Contains(note.EntryId)) { skipped++; continue; }
+                if (note.Update is {} update)
+                {
+                    if (MappedVocabulary(inventory, imported, settings).Count(n => VocabularyExpression.Parse(n.Note).Word == note.Word) != 1)
+                    { skipped++; continue; }
+                    if (journal.Any(a => a.State == "Pending" && a.EntryIds.Intersect(note.EntryIds).Any())) { skipped++; continue; }
+                    var updatedFingerprint = VocabularyMatcher.Fingerprint(update.AfterNote);
+                    journal.RemoveAll(a => a.NoteId == update.BeforeNote.Id);
+                    journal.Add(new(note.EntryId, "Pending", update.BeforeNote.Id, updatedFingerprint, note.AdditionalEntryIds, true, update));
+                    persist(journal);
+                    progress?.Report($"Updating {note.Front}…");
+                    await AnkiNoteCorrection.Apply(client, update);
+                    var updatedReceipt = new CreationAttempt(note.EntryId, "Added", update.BeforeNote.Id, updatedFingerprint, note.AdditionalEntryIds, true, update);
+                    added.Add(updatedReceipt); journal.RemoveAll(a => a.NoteId == update.BeforeNote.Id); journal.Add(updatedReceipt); persist(journal);
+                    blocked.UnionWith(note.EntryIds);
+                    continue;
+                }
+                if (note.EntryIds.Any(blocked.Contains)) { skipped++; continue; }
+                // Another reading of this exact written word may have appeared since preview.
+                if (MappedVocabulary(inventory, imported, settings).Any(n => VocabularyExpression.Parse(n.Note).Word == note.Word)) { skipped++; continue; }
                 await AnkiConnection.VerifyProfile(client, plan.Profile);
                 var payload = Payload(note, plan.Fields);
                 var allowed = await client.Call<bool[]>("canAddNotes", new { notes = new[] { payload } });
@@ -152,15 +234,15 @@ public static class NoteCreation
                 if (!allowed[0]) { skipped++; continue; }
                 journal.RemoveAll(a => a.EntryId == note.EntryId);
                 var fingerprint = VocabularyMatcher.Fingerprint(new(0, note.Front, "", note.Meaning, "Vocabulary", "Japanese"));
-                journal.Add(new(note.EntryId, "Pending", Fingerprint: fingerprint));
+                journal.Add(new(note.EntryId, "Pending", Fingerprint: fingerprint, AdditionalEntryIds: note.AdditionalEntryIds));
                 persist(journal); // Persist before sending: never blindly retry a write whose response was lost.
                 progress?.Report($"Creating note {added.Count + 1:N0} / {plan.Notes.Count:N0}…");
                 var id = await client.Call<long?>("addNote", new { note = payload });
                 if (id is null) { journal.RemoveAll(a => a.EntryId == note.EntryId); persist(journal); skipped++; continue; }
                 if (id <= 0) throw new InvalidDataException("Anki returned an invalid created-note ID.");
-                var receipt = new CreationAttempt(note.EntryId, "Added", id, fingerprint);
+                var receipt = new CreationAttempt(note.EntryId, "Added", id, fingerprint, note.AdditionalEntryIds);
                 added.Add(receipt); journal.RemoveAll(a => a.EntryId == note.EntryId); journal.Add(receipt); persist(journal);
-                blocked.Add(note.EntryId);
+                blocked.UnionWith(note.EntryIds);
             }
             return new(added, skipped, null);
         }
@@ -175,11 +257,55 @@ public static class NoteCreation
         var inventory = await AnkiConnection.ReadInventory(client, profile, modelId);
         foreach (var attempt in journal.Where(a => a.State == "Pending").ToList())
         {
+            if (attempt.Updated)
+            {
+                if (attempt.UpdateReceipt is {} update)
+                {
+                    var state = await AnkiNoteCorrection.Inspect(client, update);
+                    if (state == "Not applied") { journal.Remove(attempt); persist(journal); continue; }
+                    if (state != "Applied") throw new InvalidOperationException("An existing-note update changed after preview. Inspect it in Anki before retrying.");
+                    journal.Remove(attempt); journal.Add(attempt with { State = "Added" }); persist(journal); continue;
+                }
+                var live = inventory.Notes.SingleOrDefault(n => n.Id == attempt.NoteId);
+                if (live is null) throw new InvalidOperationException("An updated note was removed. Inspect it in Anki before releasing its pending identities.");
+                // The exact field receipt remains available in the update journal/preview.
+                // A fingerprint match verifies success; uncertainty is never blindly retried.
+                var projected = new NoteRecord(live.Id, TextNormalizer.Clean(live.Fields["Front"]), "", TextNormalizer.Clean(live.Fields["English"]), "Vocabulary", live.Model);
+                if (VocabularyMatcher.Fingerprint(projected) != attempt.Fingerprint)
+                    throw new InvalidOperationException("An existing-note update is still unverified. Inspect its fields in Anki before retrying.");
+                journal.Remove(attempt); journal.Add(attempt with { State = "Added" }); persist(journal);
+                continue;
+            }
             var found = inventory.Notes.Where(n => RecordedEntries([n]).Contains(attempt.EntryId)).ToList();
             if (found.Count > 1) throw new InvalidOperationException("More than one note has a pending dictionary identity. Inspect it in Anki.");
             journal.Remove(attempt);
-            if (found.Count == 1) journal.Add(new(attempt.EntryId, "Added", found[0].Id, attempt.Fingerprint));
+            if (found.Count == 1 && attempt.EntryIds.All(RecordedEntries([found[0]]).Contains)) journal.Add(attempt with { State = "Added", NoteId = found[0].Id });
         }
         persist(journal);
+    }
+
+    public static List<MatchDecision> GeneratedMatches(IEnumerable<MatchDecision> existing, IEnumerable<CreationAttempt> journal)
+    {
+        var matches = existing.ToDictionary(m => m.NoteId);
+        foreach (var attempt in journal.Where(a => a.State == "Added" && a.NoteId is not null && a.Fingerprint is not null))
+        {
+            matches.TryGetValue(attempt.NoteId!.Value, out var prior);
+            if (prior is not null)
+            {
+                // Replaying an old receipt must never overwrite a later manual link or exclusion.
+                if (prior.Exclude || prior.Origin == "Deferred") continue;
+                if (prior.Fingerprint == attempt.Fingerprint)
+                {
+                    if (prior.Origin != "Generated" || prior.EntryIds.ToHashSet().IsSupersetOf(attempt.EntryIds)) continue;
+                }
+                else if (!attempt.Updated || attempt.UpdateReceipt is null
+                    || prior.Fingerprint != VocabularyMatcher.Fingerprint(attempt.UpdateReceipt.BeforeNote)) continue;
+            }
+            // Keep a user-confirmed link when explicitly expanding that note.
+            var ids = attempt.EntryIds.Concat(attempt.Updated && prior is { Exclude: false } ? prior.EntryIds : []).Distinct().ToList();
+            matches[attempt.NoteId.Value] = new(attempt.NoteId.Value, attempt.Fingerprint!, ids[0], AdditionalEntryIds: ids.Skip(1).ToList(),
+                Origin: prior?.Origin ?? "Generated");
+        }
+        return matches.Values.ToList();
     }
 }

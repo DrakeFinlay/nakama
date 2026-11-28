@@ -14,6 +14,7 @@ public static class DefinitionMatcher
         var clean = TextNormalizer.Clean(meaning).Normalize(System.Text.NormalizationForm.FormKC).ToLowerInvariant().Replace("’", "'").Replace("‘", "'");
         // Qualifiers can distinguish meanings (river bank / financial bank); retain their words.
         clean = Regex.Replace(clean, @"[()\[\]]", " ", RegexOptions.None, Timeout);
+        clean = Regex.Replace(clean, @"(?:^|\s)\d+\.\s*", "\n", RegexOptions.None, Timeout);
         return Regex.Split(clean, @"[;,/\r\n]+", RegexOptions.None, Timeout).Select(phrase =>
             string.Join(" ", Regex.Matches(phrase, @"[a-z]+(?:'[a-z]+)?", RegexOptions.None, Timeout)
                 .Select(m => m.Value).Where(word => !FunctionWords.Contains(word))))
@@ -37,6 +38,13 @@ public static class DefinitionMatcher
                     && (ContainsPhrase(note, gloss) || ContainsPhrase(gloss, note))) best = Math.Max(best, 1);
             }
         return best;
+    }
+    public static bool IndependentlySupportsAll(string meaning, IEnumerable<string> dictionaryMeanings)
+    {
+        var note = Phrases(meaning).ToHashSet();
+        var entries = dictionaryMeanings.Select(Phrases).ToList();
+        return entries.Count > 1 && entries.Select((phrases, index) => phrases.Any(p => note.Contains(p)
+            && !p.Split(' ').All(BroadWords.Contains) && !entries.Where((_, other) => other != index).Any(other => other.Contains(p)))).All(v => v);
     }
     private static bool ContainsPhrase(string longer, string shorter) => (" " + longer + " ").Contains(" " + shorter + " ", StringComparison.Ordinal);
 }

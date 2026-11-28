@@ -27,11 +27,16 @@ create new notes for missing vocabulary.
 | Word Coverage | Overall JMdict and Common/JLPT coverage, cumulative unions, clipboard table copy, Markdown reports, match corrections, and conservative stem families |
 | Mappings | Review uncertain Anki and media forms, confirm grammar links, manage aliases and cleanup, and apply guarded expression/reading corrections to Anki |
 | Note creation | Previewed batches from missing reference entries, Completed media pools, or selected words from a title on any shelf; fixed study deck, live duplicate checks, tag-free notes, interrupted-attempt recovery through AnkiConnect |
+
 | Reviews | Daily/weekly answer volume, Again rates and recorded response times by time bucket, card rankings |
 | Calendar | Current/historical review streaks and heatmaps using a fixed 4 AM study-day cutoff |
 | Time Analysis | Recorded hours, daily/weekly charts, calendar-day averages, mean/median answer time, weekday/hour tables |
 | Learning Patterns | History-backed difficulty candidates, recovery groups, cross-deck comparisons, inspectable reading/form/meaning associations |
 | Insights | A small library of daily discoveries, stable daily selection, seven-day repeat protection, explicit scope and calculation |
+
+Note previews allow removing selected rows with **Remove selected** or Delete
+before creation. Batch counts update and an empty batch cannot be created.
+Removal is temporary and does not alter database-wide study eligibility.
 
 Phase 1A delivered the desktop/import/inventory/review foundation. Phase 1B added
 reference coverage, matching and reports, and the explicitly requested new-note
@@ -132,6 +137,11 @@ Jisho tags where they differ. Exact Jisho parity is not claimed. Source versions
 attribution, rules, and unlinked source-row counts are inspectable.
 
 Each Common/N5–N1 denominator counts unique available linked dictionary entries.
+Study eligibility excludes interjections (including greetings), onomatopoeia,
+entries with any usually-kana sense (even with common kanji), and
+curated JMdict entry 1586730 from Common/JLPT numerators, denominators, reports,
+and Word Coverage generation. All entries and overall database totals retain them.
+See [eligibility and legacy reference support](dictionary-and-coverage.md).
 An entry may have multiple memberships. Cumulative rows use unions: Through N3
 means N5 ∪ N4 ∪ N3. Unlinked JLPT rows are disclosed and excluded rather than
 assigned guessed identities. Reinstall reuses pinned snapshots; newer pins
@@ -151,6 +161,10 @@ Any one compatible spelling/reading and one supported sense suffice. `ありが�
 and `有難う` are alternatives, as are the readings of an entry such as `はい`;
 all permutations and all glosses are not required. Explicit alternatives can
 support multiple entries; repeated readings of one entry count once.
+For vocabulary notes with explicit alternatives, valid saved manual/generated
+links retain independently confirmed exact reading matches. A single saved ID
+therefore cannot hide another declared reading from tracking or duplicate checks.
+Exclusions, stale decisions, and unresolved/near matches retain their review rules.
 
 English-definition evidence resolves Japanese-compatible homophones using
 normalized phrases and limited short-phrase containment. It preserves negation,
@@ -236,7 +250,14 @@ always use the existing Japanese note type in 日本語::勉強してる. Front 
 JMdict common written form with a compatible reading, or kana for usually-kana
 entries/common kana alternatives: `食べる[たべる]`, but `ありがとう`. These are
 dictionary preferences, not a measured frequency ranking. English contains
-condensed glosses and a hidden attribution/entry-identity comment. Word Coverage
+condensed glosses and a hidden attribution/entry-identity comment. Entries with
+identical preferred written words share one note with explicit reading alternatives
+and numbered senses under each reading, respecting sense restrictions. Every
+covered dictionary ID receives credit once. A unique existing Japanese note is
+expanded in place, preserving its English content and appending missing
+reading/definition blocks. Preview distinguishes updates from additions; exact
+field guards, journaling and read-back verification protect updates. Existing
+duplicate words are reported without edits. Word Coverage
 batches leave other fields, including Sentence and Media, blank. Media Import
 batches can include a genuine locally analyzed source sentence and source titles
 in the corresponding fields; unavailable sentences remain blank and visible in
@@ -261,9 +282,10 @@ the journal if the app closed before saving them separately.
 
 Creation automatically refreshes the import after a completed or partial batch,
 with Anki still open. Refresh failure preserves the creation outcome and offers
-manual Refresh recovery; coverage comes from imported records. Existing notes, tags, and scheduling settings are not
-edited. Isolated/synthetic sessions cannot create notes. The first preview can
-upgrade the pinned reference data to include preferred study forms.
+manual Refresh recovery; coverage comes from imported records. Existing-note
+expansions preserve tags, decks, schedules, other fields and review history.
+Isolated/synthetic sessions cannot write notes. The first preview can upgrade
+the pinned reference data to include preferred study forms and restricted senses.
 
 ## 5. Review and study-time measurements
 

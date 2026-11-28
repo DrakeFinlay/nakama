@@ -17,7 +17,7 @@ upstream Apache-2.0 licenses and dictionary source notices. Neither Python,
 Sudachi nor its dictionary is bundled in the application. The adapter is original
 project code. See the [media guide](.docs/media.md) for setup and provenance.
 
-The Windows build uses the following components. No Anki application code or Japanese dictionary data is bundled.
+The Windows build uses the following components. No Anki application code or full Japanese dictionary is bundled. A derived JMdict study-classification index is bundled as described below.
 
 - .NET runtime and Windows Presentation Foundation, Microsoft and contributors, MIT license. [Runtime license](https://github.com/dotnet/runtime/blob/main/LICENSE.TXT), [WPF license](https://github.com/dotnet/wpf/blob/main/LICENSE.TXT).
 - Microsoft.Data.Sqlite, Microsoft and contributors, MIT license. [License](https://github.com/dotnet/efcore/blob/main/LICENSE.txt).
@@ -34,6 +34,13 @@ in an HTML comment in their English field. Their dictionary content is covered
 by the reference-data terms below.
 
 ## Optional local vocabulary reference data
+
+`src/AnkiStats.Core/coverage-study-exclusions.json` is an embedded derived index
+of JMdict entry IDs and study-exclusion reasons from the pinned English snapshot
+below. It selects interjection/onomatopoeia/usually-kana sense tags and adds a curated exclusion
+for entry 1586730. Dictionary data © EDRDG, via jmdict-simplified; this modified
+index is distributed under CC BY-SA 4.0 with the accompanying license text. It
+enables classification of older installed references without another download.
 
 The app's explicit reference installation downloads these public datasets. No
 Anki content is sent. Reference data is separate from the application code.
