@@ -83,6 +83,12 @@ internal static class CoverageMatchingChecks
         var multiDecision = new MatchDecision(1, multi.Matches.Single().Fingerprint, "3000006", AdditionalEntryIds: ["3000007"]);
         var corrected = matcher.Analyze(Source("昨夜[ゆうべ・さくや]"), [multiDecision]);
         check(corrected.Known.SetEquals(multi.Known), "manual correction can preserve multiple explicit targets");
+        var singleTarget = multiDecision with { AdditionalEntryIds = null };
+        foreach (var origin in new[] { "Manual", "Generated" })
+            check(matcher.Analyze(Source("昨夜[ゆうべ・さくや]"), [singleTarget with { Origin = origin }]).Known.SetEquals(multi.Known),
+                $"{origin} single-entry identity retains independently matched explicit readings");
+        check(!matcher.Analyze(Source("昨夜[ゆうべ・さくや]"), [singleTarget with { Exclude = true }]).Database.Any(),
+            "explicit exclusion still removes all readings from coverage");
         var store = new LocalStore(Path.Combine(sandbox, "multi-reading"));
         store.SaveCoverageDecisions("synthetic", "matches", new List<MatchDecision> { multiDecision });
         var reloaded = store.LoadCoverageDecisions<MatchDecision>("synthetic", "matches");

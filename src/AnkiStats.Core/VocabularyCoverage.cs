@@ -64,7 +64,7 @@ public sealed record CoverageAnalysis(List<VocabularyMatch> Matches, List<Covera
 /// <summary>Local dictionary lookup. No sentence tokenization, stemming, or network lookup.</summary>
 public sealed class VocabularyMatcher
 {
-    public const string DefinitionRules = "Definition evidence: one supported form and one supported meaning are sufficient; spellings/readings are alternatives, not a checklist. English gloss phrases distinguish otherwise compatible homophones. Exact normalized phrases outrank short phrase containment; ties and broad generic words do not resolve ambiguity. A unique Japanese match with unverified English wording remains credited with a definition warning rather than treating a paraphrase as proven wrong. Explicit manual corrections override automatic evidence.";
+    public const string DefinitionRules = "Definition evidence: one supported form and one supported meaning are sufficient; spellings/readings are alternatives, not a checklist. English gloss phrases distinguish otherwise compatible homophones. Exact normalized phrases outrank short phrase containment; ties and broad generic words do not resolve ambiguity. A unique Japanese match with unverified English wording remains credited with a definition warning rather than treating a paraphrase as proven wrong. Explicit manual corrections override automatic evidence while retaining independently confirmed exact matches for explicitly declared vocabulary reading alternatives.";
     public const string MatchingRules = "Matching v3: exact script before kana-folded fallback; explicit reading alternatives resolved independently; separated phonetic segments join only when no alternative matches and a unique exact-form dictionary reading supports the whole; unique exact-kanji matches with a one-edit reading discrepancy (readings at least four characters; substitution, insertion, deletion, or adjacent transposition) count with a warning; unresolved alternatives receive no credit.";
     private readonly Dictionary<string, List<DictionaryEntry>> index = new(StringComparer.Ordinal);
     public IReadOnlyDictionary<string, DictionaryEntry> Entries { get; }
@@ -225,9 +225,21 @@ public sealed class VocabularyMatcher
                     || (!decision.Exclude && (decision.EntryIds.Count == 0 || decision.EntryIds.Any(id => !Entries.ContainsKey(id)))))
                 { status = "Stale decision"; reason = "The note or reference entry changed; review the saved decision"; confirmed.Clear(); pending.UnionWith(candidates.Select(c => c.Id)); unresolved = true; warning = definitionWarning = false; }
                 else if (decision.Exclude) { status = "Excluded"; reason = "Manually excluded from dictionary coverage"; confirmed.Clear(); pending.Clear(); unresolved = warning = definitionWarning = false; }
-                else { status = decision.Origin == "Generated" ? "Generated" : "Corrected"; reason = decision.Origin == "Generated" ? "Dictionary identity recorded during explicit note creation" : "Saved manual dictionary entries";
-                    confirmed = decision.Origin == "Generated" && parsed.Readings.Count > 1 ? confirmed.Concat(decision.EntryIds).ToHashSet() : decision.EntryIds.ToHashSet();
-                    pending.Clear(); unresolved = warning = definitionWarning = false; }
+                else
+                {
+                    status = decision.Origin == "Generated" ? "Generated" : "Corrected";
+                    reason = decision.Origin == "Generated" ? "Dictionary identity recorded during explicit note creation" : "Saved manual dictionary entries";
+                    confirmed = decision.EntryIds.ToHashSet();
+                    // A saved single-entry link must not hide other readings explicitly studied on this card.
+                    // Retain only independently resolved, exact readings; ambiguous and near matches still need a decision.
+                    if (note.Category == "Vocabulary" && parsed.Readings.Count > 1)
+                    {
+                        var declared = resolutions.Where(r => r.Confirmed && r.ReadingMatched && !r.Warning).SelectMany(r => r.Candidates).Select(e => e.Id);
+                        confirmed.UnionWith(declared);
+                        if (confirmed.Count > decision.EntryIds.Count) reason += "; independently matched explicit readings retained";
+                    }
+                    pending.Clear(); unresolved = warning = definitionWarning = false;
+                }
             }
             matches.Add(new(note.Id, word, reading, note.Meaning, string.Join(", ", cards[note.Id].Select(c => c.Deck).Distinct()),
                 known, familiar, status, reason, confirmed.Order(StringComparer.Ordinal).ToList(), candidates, fingerprint, pending.Except(confirmed).ToList(), unresolved, warning, definitionWarning));

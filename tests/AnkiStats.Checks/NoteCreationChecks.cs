@@ -142,6 +142,31 @@ internal static class NoteCreationChecks
         var thanksRef = reference with { Entries = [thanks] };
         var variantInventory = new AnkiInventory([new(777, "Japanese", new() { ["Front"] = "ありがとう", ["English"] = "thanks" }, [])], ["Front", "English"]);
         check(NoteCreation.LiveExclusions(new(thanksRef), variantInventory, imported, settings).Contains("9001"), "live kana variant blocks duplicate kanji-entry creation across decks");
+        var horseRef = reference with { Entries = [
+            new("9101", ["白馬"], [new("しろうま", ["*"])], "white horse", true, ["N5"], new("白馬", "しろうま")),
+            new("9102", ["白馬"], [new("はくま", ["*"])], "white horse", true, ["N5"], new("白馬", "はくま"))] };
+        var horseMatcher = new VocabularyMatcher(horseRef);
+        var horseNote = new NoteRecord(778, "白馬", "", "white horse", "Vocabulary", "Japanese", "白馬[しろうま・はくま]");
+        var horseSource = new ImportedCollection { Notes = [horseNote], Cards = [new(778, 778, "日本語::永遠", 2, 2, 0)] };
+        var horseDecision = new MatchDecision(778, VocabularyMatcher.Fingerprint(horseNote), "9101");
+        var horseCoverage = horseMatcher.Analyze(horseSource, [horseDecision]);
+        check(horseCoverage.Known.SetEquals(["9101", "9102"]) && horseCoverage.Database.SetEquals(horseCoverage.Known),
+            "bracket-only white horse card completes both readings with a preserved source expression and saved single-entry link");
+        check(!NoteCreation.Candidates(horseCoverage, new HashSet<string>()).Any(), "neither completed reading is a missing vocabulary candidate");
+        var horseMock = new MockAnki(); using var horseClient = new AnkiConnectClient(handler: horseMock);
+        var emptyHorseCoverage = horseMatcher.Analyze(imported);
+        var horsePlan = await NoteCreation.Prepare(horseClient, emptyHorseCoverage, imported, settings, 2, []);
+        horseMock.Notes.Add(new(778, "Japanese", new() { ["Front"] = horseNote.SourceExpression, ["English"] = horseNote.Meaning }, []));
+        check(NoteCreation.LiveExclusions(horseMatcher, new(horseMock.Notes, horseMock.Fields.ToList()), imported, settings, [horseDecision])
+            .SetEquals(["9101", "9102"]), "live duplicate check blocks both bracket-only readings despite a saved single-entry link");
+        var horseResult = await NoteCreation.Create(horseClient, horsePlan with { MatchDecisions = [horseDecision] }, emptyHorseCoverage, imported, settings, [], _ => { });
+        check(horsePlan.Notes.Count == 1 && horsePlan.Notes.Single().EntryIds.Count == 2
+            && horseResult.Error is null && horseResult.Skipped == 1 && horseResult.Added.Count == 0 && !horseMock.Actions.Contains("addNote"),
+            "multi-reading card added after preview prevents either reading being created");
+        var horsePreviewBlocked = false;
+        try { await NoteCreation.Prepare(horseClient, emptyHorseCoverage, imported, settings, 2, [], matchingDecisions: [horseDecision]); }
+        catch (InvalidOperationException e) { horsePreviewBlocked = e.Message.StartsWith("No eligible missing words"); }
+        check(horsePreviewBlocked, "live bracket-only readings cannot enter a new preview from stale imported coverage");
         var ambiguousRef = reference with { Entries = [thanks with { Id = "9002", Spellings = ["生"], Readings = [new("せい", ["*"])] }, thanks with { Id = "9003", Spellings = ["制"], Readings = [new("せい", ["*"])] }] };
         var ambiguousInventory = new AnkiInventory([new(776, "Japanese", new() { ["Front"] = "せい", ["English"] = "" }, [])], ["Front", "English"]);
         check(NoteCreation.LiveExclusions(new(ambiguousRef), ambiguousInventory, imported, settings).IsSupersetOf(new[] { "9002", "9003" }), "ambiguous live notes prevent automatic possible-duplicate creation");

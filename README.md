@@ -133,6 +133,12 @@ of the same entry still count once. Spacing before annotations and numeric
 headwords are supported. Dictionary-backed phonetic separators, such as letter
 names in an acronym, join only when none of the alternatives match separately.
 
+For example, `白馬[しろうま・はくま]` declares both readings as already on the
+card. Each independently matched reading counts for tracking under that card's
+deck, and neither is offered as a missing new card. A saved single-entry mapping
+also retains the other independently matched explicit readings. Refresh Nakama
+after editing cards; preview and Create repeat the duplicate check against live Anki.
+
 An exact kanji spelling with a unique one-edit reading discrepancy (substitution,
 insertion, deletion, or adjacent transposition, with readings at least four
 characters long) can count with a **Reading warning**. It remains in **Needs

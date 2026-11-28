@@ -180,6 +180,16 @@ and Definition warnings can retain coverage while asking you to inspect the
 evidence. Partial matches count only their confirmed portion. Stem families are
 separate conservative groupings and do not change common/JLPT percentages.
 
+If your card covers several readings, keep them together in brackets, for example
+`白馬[しろうま・はくま]`. Nakama tracks both independently matched readings as
+present and follows the card's deck for Known/Familiar status. They do not need
+separate cards. Even a saved mapping to one entry retains the other independently
+matched explicit readings. Readings of the same dictionary entry count once.
+After changing a card, use **Fast Refresh**, then inspect its readings in **Word
+Coverage**. New-note preview and **Create** also check live Anki, so a card added
+after your last refresh or preview blocks new cards for either reading. Unknown
+or ambiguous readings still need review in **Mappings**.
+
 ## Explore Anki sentences
 
 Open **Sentences** to see how many cards in **日本語** and its subdecks have
