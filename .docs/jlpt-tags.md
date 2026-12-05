@@ -6,6 +6,13 @@ dictionary links. This is additive: leech, Yojijukugo, old ankistats tags, and a
 other existing tags remain. Tags belong to notes, so all cards from a note share
 them. Fields, deck placement, suspension, and review schedules are unchanged.
 
+New notes created through **Word Coverage → Add missing words to Anki** receive
+these tags automatically. The same applies to **Media** batch and selected-word
+creation. No setting is required. Tags use the actual reference memberships of
+all entries included in a note, rather than the batch's display priority. Existing
+notes expanded with more readings retain their current tags; use the explicit
+backfill below when their confirmed linked entries need additional tags.
+
 ## Find words to relearn
 
 1. Open **Browse** in Anki.

@@ -65,7 +65,8 @@ public sealed class VocabularyConsolidation
             RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     public static NewVocabularyNote New(VocabularyGroup group, string tier, string sentence = "", string media = "")
-        => new(group.EntryIds[0], tier, group.Written, group.Reading, group.Meaning, group.Front, sentence, media, group.EntryIds.Skip(1).ToList());
+        => new(group.EntryIds[0], tier, group.Written, group.Reading, group.Meaning, group.Front, sentence, media, group.EntryIds.Skip(1).ToList(),
+            JlptLevels: JlptTags.ForEntries(group.Entries));
 
     // All existing HTML, media markers and user definitions remain byte-for-byte in English.
     // Only missing reading/sense blocks are appended; no scheduling or card operations occur.

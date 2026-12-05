@@ -100,7 +100,7 @@ Selected rows keep the same rank order. These buttons perform live duplicate che
 existing new-note preview; they do not write until **Create** is clicked there.
 Notes use the existing Japanese model and 日本語::勉強してる deck. Both pools
 require a usable preferred dictionary form and definition. The same global
-duplicate/possible-match exclusions, tag-free payloads, HTML encoding,
+duplicate/possible-match exclusions, JLPT-tagged payloads, HTML encoding,
 profile/schema checks and pending-write journal apply to media batches. Pending
 additions can be reconciled through Word Coverage's existing control. No genuine
 Anki notes are created during tests or in isolated/synthetic app sessions.

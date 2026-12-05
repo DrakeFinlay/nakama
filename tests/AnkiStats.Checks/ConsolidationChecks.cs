@@ -16,6 +16,9 @@ internal static class ConsolidationChecks
         var reference = CoverageReferenceStore.Build(raw, []);
         var groups = new VocabularyConsolidation(reference);
         var group = groups.Find("角")!;
+        var taggedGroup = group with { Entries = group.Entries.Select((e, i) => e with { Levels = i == 1 ? ["N2"] : ["N5"] }).ToList() };
+        check(VocabularyConsolidation.New(taggedGroup, "Common / JLPT").JlptLevels!.SequenceEqual(["N5", "N2"]),
+            "combined notes union JLPT levels from every retained entry without duplicates");
         check(group.Front == "角[かく・つの・かど]" && group.EntryIds.Count == 3 && group.Meaning.Contains("かく\n1. angle\n2. square; cube")
             && group.Meaning.Contains("つの\n1. horn; antler"), "same written word groups all readings with numbered reading-specific senses");
         var restricted = reference.Entries.Single(e => e.Id == "9100004");

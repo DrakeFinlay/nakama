@@ -229,7 +229,11 @@ timeout errors are reported separately. The desktop client sends buffered JSON
 with Content-Length for compatibility with AnkiConnect's HTTP parser; no browser
 CORS configuration change is needed for this client.
 
-New notes have no Anki tags. Dictionary attribution and entry identity remain
+New notes automatically receive plain N5–N1 tags from every included dictionary
+entry's JLPT memberships, including notes created from Media. Common-only and
+non-JLPT entries receive no level tag. Existing-note expansions preserve their
+tags. See [JLPT tags](.docs/jlpt-tags.md) for existing-note backfill and suspended
+word searches. Dictionary attribution and entry identity remain
 in an HTML comment in English. A local creation journal
 records dictionary identity and uncertain write attempts before sending each
 note. If a response is lost, the app stops and excludes pending entries from
@@ -266,6 +270,6 @@ dotnet run --project tests/AnkiStats.Checks -c Release
 
 Publish creates a self-contained x64 executable in the ignored `artifacts/Nakama` folder, a shortcut alongside that folder, and the development shortcut in the repository root. The root shortcut always rebuilds the canonical `artifacts/Nakama` output regardless of any custom publish folder. Keep the packaged license/notice files with the executable. Build dependencies are restored from NuGet; see [third-party notices](THIRD-PARTY-NOTICES.md).
 
-The focused checks use synthetic collections and cover vocabulary deduplication, Japanese entry distinctions, dictionary/definition matching, cohort scopes, preferred forms, tag-free note creation, tier spillover, live duplicate checks, interrupted-write recovery, HTTP framing, time boundaries and daylight saving, exports, daily rotation, cache isolation, exclusive-lock fallback, live import scope/mapping/review parity, changed-record rejection, schema rejection, and source integrity. AnkiConnect checks use simulated responses and a temporary loopback HTTP listener without writing real Anki notes. Optional local file-import validation accepts a profile folder through `--inspect`; `--inspect-live` validates full read-only AnkiConnect import without saving settings or creating notes.
+The focused checks use synthetic collections and cover vocabulary deduplication, Japanese entry distinctions, dictionary/definition matching, cohort scopes, preferred forms, JLPT-tagged note creation, tier spillover, live duplicate checks, interrupted-write recovery, HTTP framing, time boundaries and daylight saving, exports, daily rotation, cache isolation, exclusive-lock fallback, live import scope/mapping/review parity, changed-record rejection, schema rejection, and source integrity. AnkiConnect checks use simulated responses and a temporary loopback HTTP listener without writing real Anki notes. Optional local file-import validation accepts a profile folder through `--inspect`; `--inspect-live` validates full read-only AnkiConnect import without saving settings or creating notes.
 
 For isolated UI validation, `ANKISTATS_DATA_DIR` can point to a temporary app-data folder. This always displays a test-session warning. The synthetic fixture generator also marks its source collection. Do not leave a test instance open as the user's working app; close it and launch without the override after checking it. No test data is bundled in the published executable.

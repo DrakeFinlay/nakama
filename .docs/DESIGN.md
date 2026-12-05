@@ -26,7 +26,7 @@ create new notes for missing vocabulary.
 | Sentences | Card and character totals, a random Japanese sentence, and an optional scan for missing words in 日本語 and its subdecks |
 | Word Coverage | Overall JMdict and Common/JLPT coverage, cumulative unions, clipboard table copy, Markdown reports, match corrections, and conservative stem families |
 | Mappings | Review uncertain Anki and media forms, confirm grammar links, manage aliases and cleanup, and apply guarded expression/reading corrections to Anki |
-| Note creation | Previewed batches from missing reference entries, Completed media pools, or selected words from a title on any shelf; fixed study deck, live duplicate checks, tag-free notes, interrupted-attempt recovery through AnkiConnect |
+| Note creation | Previewed batches from missing reference entries, Completed media pools, or selected words from a title on any shelf; fixed study deck, live duplicate checks, JLPT-tagged new notes, interrupted-attempt recovery through AnkiConnect |
 
 | Reviews | Daily/weekly answer volume, Again rates and recorded response times by time bucket, card rankings |
 | Calendar | Current/historical review streaks and heatmaps using a fixed 4 AM study-day cutoff |
@@ -262,7 +262,9 @@ batches leave other fields, including Sentence and Media, blank. Media Import
 batches can include a genuine locally analyzed source sentence and source titles
 in the corresponding fields; unavailable sentences remain blank and visible in
 preview. See [Media](media.md) for Completed-title filtering and selection-based
-imports from an individual title on any shelf. New notes have no tags. Anki's templates
+imports from an individual title on any shelf. New notes receive the union of
+their retained entries' plain N5–N1 reference tags; Common-only and non-JLPT words
+receive no level tags. This also applies to Media creation. Anki's templates
 determine the number of generated cards; daily limits and schedules are unchanged.
 
 Anki must be open on the imported profile with AnkiConnect enabled. Requests use

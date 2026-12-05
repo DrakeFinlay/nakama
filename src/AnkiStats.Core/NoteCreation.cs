@@ -9,7 +9,8 @@ public sealed record CreationAttempt(string EntryId, string State, long? NoteId 
     public List<string> EntryIds => new[] { EntryId }.Concat(AdditionalEntryIds ?? []).Distinct().ToList();
 }
 public sealed record NewVocabularyNote(string EntryId, string Tier, string Word, string Reading, string Meaning, string Front,
-    string Sentence = "", string Media = "", List<string>? AdditionalEntryIds = null, AnkiCorrectionReceipt? Update = null)
+    string Sentence = "", string Media = "", List<string>? AdditionalEntryIds = null, AnkiCorrectionReceipt? Update = null,
+    List<string>? JlptLevels = null)
 {
     public List<string> EntryIds => new[] { EntryId }.Concat(AdditionalEntryIds ?? []).Distinct().ToList();
     public string Action => Update is null ? "Create" : "Update existing";
@@ -81,7 +82,7 @@ public static class NoteCreation
         if (fields.ContainsKey("Sentence")) fields["Sentence"] = WebUtility.HtmlEncode(note.Sentence);
         if (fields.ContainsKey("Media")) fields["Media"] = WebUtility.HtmlEncode(note.Media);
         return new { deckName = Destination, modelName = "Japanese", fields,
-            options = new { allowDuplicate = false, duplicateScope = "collection" }, tags = Array.Empty<string>() };
+            options = new { allowDuplicate = false, duplicateScope = "collection" }, tags = note.JlptLevels ?? [] };
     }
     public static Task<CreationPlan> Prepare(AnkiConnectClient client, CoverageAnalysis coverage, ImportedCollection imported, Settings settings,
         int requested, List<CreationAttempt> journal, IProgress<string>? progress = null, Random? random = null, List<MatchDecision>? matchingDecisions = null)

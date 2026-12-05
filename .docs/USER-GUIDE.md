@@ -261,8 +261,12 @@ decks outside the active statistics selection, so a preview may offer fewer word
 than a missing-word report suggests.
 
 Notes use preferred dictionary forms such as `食べる[たべる]`,
-with English glosses. Sentence, Media, and other fields are blank. No tags are
-added. Hidden attribution in English retains the dictionary identity. Anki's
+with English glosses. Sentence, Media, and other fields are blank. New notes
+automatically receive plain `N5`–`N1` tags for the included entries' actual JLPT
+memberships. A combined note can receive several levels; Common-only and non-JLPT
+words receive no level tag. Media creation uses the same rule. See
+[JLPT tags](jlpt-tags.md) to find suspended words by level or backfill existing
+notes. Hidden attribution in English retains the dictionary identity. Anki's
 templates control how many cards each note generates. The app does not change
 daily limits or scheduling settings. Entries with the same preferred written word
 share a note such as `角[かく・つの・かど]`, with definitions grouped by reading.
