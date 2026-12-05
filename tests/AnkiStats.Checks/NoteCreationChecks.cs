@@ -38,9 +38,22 @@ internal static class NoteCreationChecks
                     && !Notes.Any(existing => existing.Fields.GetValueOrDefault("Front") == n.GetProperty("fields").GetProperty("Front").GetString())).ToArray(),
                 "addNote" => Add(p.GetProperty("note")),
                 "updateNoteFields" => Update(p.GetProperty("note")),
+                "addTags" => AddTags(p),
                 _ => throw new Exception("Unexpected Anki action: " + action)
             };
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(new { result, error = (string?)null }), Encoding.UTF8, "application/json") };
+        }
+        private object? AddTags(JsonElement parameters)
+        {
+            if (!NoOpUpdate)
+                foreach (var id in parameters.GetProperty("notes").EnumerateArray())
+                {
+                    var note = Notes.Single(n => n.Id == id.GetInt64());
+                    foreach (var tag in parameters.GetProperty("tags").GetString()!.Split(' '))
+                        if (!note.Tags.Contains(tag)) note.Tags.Add(tag);
+                }
+            if (LoseNextWrite) { LoseNextWrite = false; throw new HttpRequestException("Synthetic lost response after tagging"); }
+            return null;
         }
         private object? Update(JsonElement note)
         {

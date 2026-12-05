@@ -45,6 +45,7 @@ unread-position tracking, and historical coverage.
 - [Dictionary and coverage](.docs/dictionary-and-coverage.md) — reference downloads, matching, definitions, uncertainty, cohorts, and reports.
 - [Media](.docs/media.md) and [Mappings](.docs/mappings.md) — title acquisition and mining, match review, aliases, and note corrections.
 - [AnkiConnect integration](.docs/anki-connect.md) — API calls, live checks, payloads, HTTP transport, and interrupted-write recovery.
+- [JLPT tags](.docs/jlpt-tags.md) — additive tags for established 日本語 links and Anki searches for suspended vocabulary.
 
 ## Run
 

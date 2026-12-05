@@ -97,8 +97,11 @@ separately. There are no automatic request retries.
 | canAddNotes | Validate each candidate with Anki's duplicate protection |
 | addNote | Add one explicitly confirmed note |
 | updateNoteFields | Apply/undo displayed expression/reading corrections, or expand a vocabulary note with missing readings and definitions |
+| addTags | Explicit JLPT maintenance adds only reference N5–N1 memberships to established 日本語 links |
 
-No sync, scheduling or tag-editing actions are called. Existing-note field edits
+No sync or scheduling actions are called. Normal imports do not edit tags.
+The separate [JLPT maintenance command](jlpt-tags.md) uses additive `addTags`,
+with profile, scope, field, and read-back checks. Existing-note field edits
 use the explicit Mappings correction flow or a reviewed vocabulary expansion.
 Checks reduce stale-preview risks; they do not lock Anki against every concurrent
 edit. The app rereads inventory before creation and skips/rejects detected changes.
