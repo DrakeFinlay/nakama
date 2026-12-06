@@ -155,6 +155,7 @@ try
     StreakChecks.Run(Check);
     MappingChecks.Run(Check, sandbox);
     NoteCorrectionChecks.Run(Check, sandbox);
+    UnusedKanjiChecks.Run(Check, sandbox);
     MediaChecks.Run(Check, sandbox);
     SentenceChecks.Run(Check, sandbox);
     ProfileChecks.Run(Check, sandbox);

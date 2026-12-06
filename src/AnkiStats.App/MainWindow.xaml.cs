@@ -109,6 +109,7 @@ public partial class MainWindow : Window
         TimeRangePicker.IsEnabled = TimeGroupingPicker.IsEnabled = false;
         LearningControls.IsEnabled = false;
         CoverageControls.IsEnabled = false;
+        AnkiFunctionButtons.IsEnabled = false;
         Progress.Visibility = Visibility.Visible;
         try { await action(); }
         catch (Exception e)
@@ -125,6 +126,7 @@ public partial class MainWindow : Window
             TimeRangePicker.IsEnabled = TimeGroupingPicker.IsEnabled = true;
             LearningControls.IsEnabled = true;
             CoverageControls.IsEnabled = true;
+            AnkiFunctionButtons.IsEnabled = true;
             Progress.Visibility = Visibility.Collapsed;
         }
     }
@@ -265,6 +267,7 @@ public partial class MainWindow : Window
         if (openingSentences) ShowRandomSentence();
         MediaPage.Visibility = page == "Media" ? Visibility.Visible : Visibility.Collapsed;
         MappingsPage.Visibility = page == "Mappings" ? Visibility.Visible : Visibility.Collapsed;
+        AnkiFunctionsPage.Visibility = page == "ANKI functions" ? Visibility.Visible : Visibility.Collapsed;
         ReviewsPage.Visibility = page == "Reviews" ? Visibility.Visible : Visibility.Collapsed;
         InsightsPage.Visibility = page == "Insights" ? Visibility.Visible : Visibility.Collapsed;
         CalendarPage.Visibility = page == "Calendar" ? Visibility.Visible : Visibility.Collapsed;

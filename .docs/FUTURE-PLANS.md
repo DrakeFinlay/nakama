@@ -6,6 +6,11 @@ This roadmap records completed milestones, planned work, and open decisions.
 
 ## Completed since Phase 1B
 
+- **ANKI functions.** A sidebar page hosts explicit maintenance buttons.
+  Check unused Kanji compares Front fields across the full Japanese vocabulary
+  tree and unsuspends matches in 漢字::Unused, with per-card results for review.
+  [Maintenance guide](anki-functions.md)
+
 - **Nakama branding.** The window, packaged executable, and launcher use Nakama.
   The app continues to load saved profiles and data from its existing app-data
   folder. See [branding and compatibility](branding.md#names-and-compatibility).

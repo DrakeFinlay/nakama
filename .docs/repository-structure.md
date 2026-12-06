@@ -103,6 +103,7 @@ This library contains the work that does not require a window. Keeping it separa
 | `DefinitionMatcher.cs` | Provides normalized English gloss evidence for homophone resolution, preserving negation and rejecting generic or tied evidence. |
 | `CoverageReferenceStore.cs` | Downloads checksum-verified reference snapshots, builds a local dictionary index, and atomically replaces compressed reference data independently of personal corrections. |
 | `AnkiConnectClient.cs` | Calls the fixed loopback API, verifies the profile/model/deck, and reads live vocabulary for duplicate checks. |
+| `UnusedKanji.cs` | Runs explicit live Front-only kanji maintenance with scope checks, verified unsuspension, and partial results. The desktop page is in `MainWindow.AnkiFunctions.cs`. |
 | `NoteCreation.cs` | Selects random missing entries in tier order, builds preferred-form notes, journals explicit writes, and reconciles uncertain attempts without retries. |
 | `VocabularyConsolidation.cs` | Groups identical preferred written words, formats senses by reading, and prepares guarded expansions that preserve existing note content. |
 | `LocalStore.cs` | Stores settings, the gzip-JSON imported cache, daily discovery history, matching/family decisions, and creation journals in app-owned SQLite. Reference bundles remain separate compressed files. |

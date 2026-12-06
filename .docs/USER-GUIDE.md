@@ -64,6 +64,7 @@ means you are looking at isolated development data.
 | Inspect your profile, save import settings, or refresh | Either — keep AnkiConnect enabled for live access while Anki is open |
 | Explore already imported stats, switch deck profiles, or export | Either — these use cached data |
 | Preview/Create new notes or Check pending additions | Yes — open the same profile with AnkiConnect enabled |
+| Run ANKI functions | Yes — open the same profile with AnkiConnect enabled |
 
 - **Fast Refresh** is for everyday study. With Anki open, it reuses the local
   cache and checks for card and note changes, new reviews, and recent undos. The
@@ -91,6 +92,7 @@ previewing and saving a refreshed import.
 | Sentences | Card and character totals, a random sentence, and an optional scan for missing words |
 | Media | Title shelves, Jiten search, local text analysis, and mining by individual title or selected Completed titles. [Media guide](media.md) |
 | Mappings | Review uncertain Anki/media matches, confirm grammar links, configure label aliases, and manage manual cleanup; see [Mappings guide](mappings.md) |
+| ANKI functions | Run deck maintenance. Check unused Kanji unsuspends matching cards and provides a review summary; see [maintenance guide](anki-functions.md) |
 | Reviews | Daily/weekly volume, time-of-day breakdowns, Again rates, response times, and ordinary-review card rankings |
 | Insights | Explore the supported discoveries and their explanations |
 | Calendar | Select a current/historical streak, inspect daily answer counts, and scroll across years |
@@ -295,6 +297,8 @@ under `%LOCALAPPDATA%\AnkiStats`, accessible with **Open app data folder**. Expo
 go where you choose. There is no telemetry. Analysis never changes the source
 collection. Explicit Create adds notes through AnkiConnect; the Mappings popup
 can update displayed expression/reading fields when its correction checkbox is enabled.
+**ANKI functions → Check unused Kanji** can also unsuspend matching cards in
+`漢字::Unused`; it leaves them there for your review and manual move.
 Keep ordinary Anki backups; the stats cache is not an Anki backup.
 
 For implementation details, read the [program guide](program-guide.md).
