@@ -79,6 +79,13 @@ Common and JLPT** (neither membership, not a separate dictionary rarity tag).
 Both contain resolved entries absent from mapped Anki vocabulary across all
 decks, including suspended notes. Possible unresolved Anki matches are excluded
 from automatic creation. The active profile does not narrow this presence check.
+The Common or JLPT pool requires at least **2 total occurrences across the titles
+in scope**, in addition to the app's study-eligibility rules. For example, one
+use in Fate/stay night and one use in another selected visual novel count as two:
+the word qualifies across that set even though it is ineligible in either title
+alone. A word used twice in just one selected title also qualifies. The explicit
+Uncommon pool remains available separately; it does not include Common/JLPT
+singletons merely because they fail the occurrence rule.
 
 Import starts with all Completed titles. Open **Titles: All Completed…** to
 check specific titles. To compare a series, search for its name, choose **Select
@@ -86,7 +93,9 @@ all matches**, then **Apply**. Checked titles stay selected as you change the
 search. **Clear selection** followed by **Apply** restores all Completed titles.
 The selection lasts for the current app session.
 
-**Minimum titles** defaults to 2 and counts only titles in the current scope.
+**Minimum titles** defaults to 1 and counts only titles in the current scope.
+Leave it at 1 to see all words meeting the combined occurrence rule, or raise it
+to require the word to appear in several distinct titles as well.
 Set it to the number of selected titles to see words that occur in every one.
 Each library title counts once per entry, despite spelling variants or repeated
 occurrences. Ranking is title count descending, then occurrence count descending,
@@ -152,20 +161,29 @@ skips punctuation/symbol/space tokens. Dictionary forms are resolved against the
 installed JMdict, with compatible readings where safe. Inflected readings do
 not constrain lemma readings. Homographs with multiple candidates stay unresolved;
 there is no contextual semantic disambiguation or compound-repair pipeline yet.
-All Common/JLPT entries remain eligible, including particles and auxiliaries.
+Media uses the same reference study exclusions as Word Coverage; see
+[dictionary eligibility](dictionary-and-coverage.md). Repeated
+occurrences do not override those exclusions.
 
 ## Counting
 
 All resolved counts deduplicate by JMdict entry ID. Multiple forms, occurrences,
 notes and sibling cards do not multiply an entry. Eligibility is Common ∪ N5 ∪
-N4 ∪ N3 ∪ N2 ∪ N1 using the app's reference classifications, not provider tags.
+N4 ∪ N3 ∪ N2 ∪ N1 using the app's reference classifications, not provider tags,
+subject to the reference study exclusions and at least **2 occurrences in the
+work itself**. Counts sum all resolved forms of the same dictionary entry before
+applying that threshold. Single-use entries stay visible under All resolved
+words and Other words, and do not contribute to eligible totals or % mined.
+No re-download is needed: comparisons recalculate eligibility from saved counts.
 
 - **In Anki / mined:** confirmed dedicated vocabulary anywhere in the mapped
   collection, independent of title provenance, deck profile or queue state.
 - **Remaining:** eligible entries with neither confirmed presence nor a possible
   unresolved Anki match. Possible matches have a separate Needs review count.
-- **Other:** resolved title entries outside both Common and JLPT, including those
-  already present in Anki.
+- **Other:** resolved title entries that fail eligibility, including single-use
+  Common/JLPT words, reference study exclusions, and entries outside both lists,
+  including those already present in Anki. This title-level category is broader
+  than the Import tab's explicit Uncommon pool.
 - **% mined:** confirmed eligible In Anki / total resolved eligible entries.
   An empty eligible set displays No eligible words.
 - **Unresolved source forms:** ambiguous local tokens, missing IDs, or online

@@ -232,7 +232,11 @@ suspended vocabulary. The Import tab ranks resolved missing entries by title
 count, then occurrence count, within the Common/JLPT pool or the pool outside
 both lists. The title picker defaults to all Completed titles and can narrow
 the aggregate to a subset for the current session. The minimum title count
-applies within that selection. Possible Anki matches stay out of the missing
+defaults to 1 and applies within that selection. Common/JLPT candidates require
+at least two combined occurrences across selected Completed corpora; filtering
+happens after aggregation so two single uses in separate works qualify. Individual
+title eligibility and mining percentages instead require two uses in that title.
+Both use the reference study exclusions. Possible Anki matches stay out of the missing
 pool. A single title's Word list supports selection on any shelf.
 [Media guide](media.md)
 

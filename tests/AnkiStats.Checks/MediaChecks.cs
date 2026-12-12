@@ -10,12 +10,13 @@ internal static class MediaChecks
         var source = CoverageChecks.Collection();
         var coverage = new VocabularyMatcher(reference).Analyze(source, [], []);
         var words = new List<MediaWord> { new("1000001", "食べる", "たべる", 4, "Validated"), new("1000001", "喰べる", "たべる", 2, "Validated"),
-            new("1000005", "制", "せい", 1, "Validated"), new("1000008", "甲", "こう", 1, "Validated"), new(null, "謎", "", 1, "Unmatched"), new("removed", "?", "", 1, "Validated") };
+            new("1000005", "制", "せい", 2, "Validated"), new("1000008", "甲", "こう", 1, "Validated"), new(null, "謎", "", 1, "Unmatched"), new("removed", "?", "", 1, "Validated") };
         var corpus = new MediaCorpus("test", "Synthetic media", 7, "Unverified", "Test", "", "Synthetic", MediaAnalysis.Hash(words), "Test", "synthetic", DateTimeOffset.UtcNow, null, words);
         var summary = MediaAnalysis.Compare(corpus, coverage);
         check(summary.Eligible == 2 && summary.Words.Single(w => w.EntryId == "1000001").Occurrences == 6, "media deduplicates forms and overlapping Common/JLPT entries");
         check(summary.Present == 1 && summary.NeedsReview == 1 && summary.Remaining == 0, "ambiguous Anki matches are review candidates, not confidently missing");
         check(summary.Other == 1 && summary.Unresolved == 2, "non-list words and missing source IDs stay separate");
+        VerifyOccurrenceEligibility(check, reference, corpus);
         var missingCoverage = new VocabularyMatcher(reference).Analyze(new ImportedCollection()) with
         { Database = ["1000001"], Matches = coverage.Matches.Where(m => m.NoteId == 4).ToList() };
         var completedA = corpus with { Id = "a", Title = "Completed A", State = MediaShelves.Completed, Words = [
@@ -124,6 +125,46 @@ internal static class MediaChecks
         check(LocalMediaText.Read(epub).Replace("\r", "") == "山\n食べる", "EPUB follows spine order rather than archive order");
         VerifyAnalyzerProcess(check, sandbox).GetAwaiter().GetResult();
         VerifyApi(check, reference).GetAwaiter().GetResult();
+    }
+
+    private static void VerifyOccurrenceEligibility(Action<bool, string> check, CoverageReference reference, MediaCorpus template)
+    {
+        var empty = new VocabularyMatcher(reference).Analyze(new());
+        var first = template with { Id = "frequency-a", State = MediaShelves.Completed, Words = [
+            new("1000001", "食べる", "たべる", 1, "Resolved"),
+            new("1000002", "開く", "あく", 1, "Resolved"), new("1000002", "開く", "あく", 1, "Resolved"),
+            new("1000006", "山", "やま", 2, "Resolved"), new("1000005", "制", "せい", 1, "Resolved"),
+            new("1000008", "甲", "こう", 3, "Resolved")] };
+        var second = first with { Id = "frequency-b", Words = [new("1000001", "喰べる", "たべる", 1, "Resolved")] };
+        var single = MediaAnalysis.Compare(first, empty);
+        check(single.Eligible == 2 && single.Remaining == 2 && single.Other == 3
+            && single.Words.Where(w => w.Eligible).Select(w => w.EntryId).ToHashSet().SetEquals(["1000002", "1000006"]),
+            "title eligibility requires Common or JLPT and two uses, summed across resolved forms; frequent non-list words stay Other");
+        check(single.Words.Single(w => w.EntryId == "1000001") is { Eligible: false, Occurrences: 1 }
+            && !MediaAnalysis.Compare(second, empty).Words.Single().Eligible,
+            "a single use never qualifies in either individual title");
+        var combined = MediaMining.Missing([first, second, first], empty, 1, true);
+        check(combined.Select(w => w.EntryId).ToHashSet().SetEquals(["1000001", "1000002", "1000006"])
+            && combined.Single(w => w.EntryId == "1000001") is { Occurrences: 2, TitleCount: 2 },
+            "one use in each completed work qualifies across the set; duplicate corpus IDs do not inflate uses");
+        check(MediaMining.Missing([first, first], empty, 1, true).All(w => w.EntryId != "1000001")
+            && MediaMining.Missing([first, second], empty, 1, true, new HashSet<string> { first.Id }).All(w => w.EntryId != "1000001"),
+            "an unselected work and duplicate references cannot promote a singleton");
+        foreach (var shelf in new[] { MediaShelves.Planned, MediaShelves.Reading })
+            check(MediaMining.Missing([first, second with { State = shelf }], empty, 1, true).All(w => w.EntryId != "1000001"),
+                "non-completed uses do not qualify a completed-media singleton: " + shelf);
+        check(MediaMining.Missing([first, second], empty, 2, true).Select(w => w.EntryId).SequenceEqual(["1000001"]),
+            "minimum titles remains an additional filter independent of the total occurrence threshold");
+        var present = empty with { Database = ["1000002", "1000006"] };
+        check(MediaAnalysis.Compare(first, present) is { Eligible: 2, Present: 2, Remaining: 0, Percent: "100.0% mined" },
+            "single-title mining numerator and denominator use the same occurrence eligibility");
+        check(MediaMining.Missing([first, second], empty, 1, false).All(w => w.EntryId is not ("1000001" or "1000005")),
+            "Common/JLPT singletons do not move into the completed Uncommon pool");
+        var independentLists = first with { Words = [new("1515630", "報いる", "むくいる", 2, "Resolved"),
+            new("1000004", "生", "せい", 2, "Resolved")] };
+        check(MediaAnalysis.Compare(independentLists, empty).Eligible == 2
+            && MediaMining.Missing([independentLists], empty, 1, true).Count == 2,
+            "either Common-only or JLPT-only membership qualifies at two uses");
     }
 
     private static async Task VerifyAnalyzerProcess(Action<bool, string> check, string sandbox)
