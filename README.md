@@ -85,7 +85,7 @@ When upgrading an existing selection, the app creates **日本語**, **漢字**,
 ## Measurements
 
 - Word Coverage's **All entries** row shows the entire installed English JMdict snapshot, including entries outside Common/JLPT lists. **In database** counts distinct confirmed dictionary entries in the active profile, including Suspended; the snapshot's entry count is the denominator. Overview repeats the total. It reuses existing matching results without extra Anki queries or another matching pass.
-- Common/JLPT study totals and automatic Word Coverage generation exclude interjections (including greetings), onomatopoeia, all usually-kana entries (even with common kanji), and the fish-remains あら entry. These remain in All entries and overall database totals. The rule also applies to previously installed reference data without reinstalling it.
+- Common/JLPT study totals and the default Word Coverage batch exclude interjections (including greetings), onomatopoeia, all usually-kana entries (even with common kanji), and the fish-remains あら entry. These remain in All entries and overall database totals. The rule also applies to previously installed reference data without reinstalling it.
 
 - **Learning Patterns** ranks difficulty candidates in the active profile using three or more recorded Again answers during ordinary reviews. Historical counts, current Anki lapse counters, and six-month counts are shown separately. 日本語::永遠 is known and excluded from difficulty rankings; Seen in Immersion is ignored. 日本語::Suspended and 漢字::Relearn are recovery groups, including new/suspended cards, while 漢字::Unused is reference data excluded from rankings. Recovery placement is a separate signal, not proof of repeated failure. Cross-deck comparison uses both imported Japanese/Kanji trees and includes known words only as context. Shared patterns cover explicit same readings, single-kanji reading families, one-character written-form differences, and English-gloss overlap. Findings are candidate associations, not diagnoses; Japanese failures may involve reading or meaning. Ambiguous compound readings remain unresolved without a dictionary. Double-click a card for IDs and its latest ordinary review evidence. Grammar is excluded.
 - Overview's **Recorded review time** sums positive Anki answer durations for the active profile across all history. **Time Analysis** adds All history, Last 30 days, Last 90 days, and Last 6 months filters; daily/weekly time charts with all-history and recent average lines; mean/median seconds per answer; weekday/hour breakdowns; and exact daily/weekly tables. Six months runs inclusively from the current study date minus six calendar months through today. Study days use Calendar's 4 AM cutoff, while hour buckets use local clock hours. Daily averages include zero-review dates from the later of the selected start or first available answer through today; weekly averages are daily averages × 7. Current days and edge weeks may be partial. Missing/nonpositive durations do not contribute to time metrics but retain their activity counts. These are recorded, potentially capped answer times, not uncapped wall-clock study time.
@@ -120,6 +120,13 @@ Through N3 includes N5, N4, and N3. Counts use unique linked JMdict entry IDs,
 rather than cards or reference rows. Unlinked JLPT rows are disclosed and excluded.
 OpenJLPT uses corrected community classifications; these can differ from live
 Jisho tags and are not official exam inventories.
+
+Under **Vocabulary types**, see how many common and overall JMdict loanwords and
+onomatopoeic entries your active deck profile contains. **Browse vocabulary types**
+shows the words behind the totals. Under **Add missing words to Anki**, select
+**Common** or **Non-common** and use **Preview Loanwords** to sample that list. If the
+section asks for updated data, select **Download / reinstall reference data** once.
+See [the user's guide](.docs/USER-GUIDE.md#track-loanwords-and-onomatopoeia).
 
 Choose **Copy coverage table** to copy the visible columns and all summary rows
 in display order. The clipboard includes an HTML table and tab-separated text
@@ -192,15 +199,17 @@ Reference data is licensed under CC BY-SA 4.0; see [third-party notices](THIRD-P
 Install [AnkiConnect](https://ankiweb.net/shared/info/2055492159) in Anki and restart
 Anki once. Keep Anki open on the same profile selected in Nakama. Inspect,
 preview, save settings, and refresh without closing Anki. In Word Coverage, enter a positive whole number under **Add missing
-words to Anki**, select **Preview new notes**, review the batch, and select
+words to Anki**, select **Preview JLPT / Common**, review the batch, and select
 **Create … · Update …**. Preview and Cancel leave Anki unchanged.
 Select one or more preview rows and choose **Remove selected** or press Delete
 to trim the batch. Counts update and Create is disabled when no rows remain.
 Removed words may appear in later previews; removal does not change dataset eligibility.
 
-Selection is random without replacement within **N5 → N4 → N3 → N2 → N1 → Common**.
-It spills into the next tier, counts overlapping dictionary IDs once, and excludes
-confirmed database entries and unresolved possible matches. Before preview and
+**Preview JLPT / Common** samples without replacement within **N5 → N4 → N3 → N2 → N1 → Common**.
+It spills into the next tier, counts overlapping dictionary IDs once, and skips
+loanwords, confirmed database entries, and unresolved possible matches. **Preview
+Loanwords** samples the selected **Common** or **Non-common** list without spillover
+and only creates new notes. Before preview and
 again before creation, the app checks live vocabulary across the entire running
 collection, including decks outside the imported selection. If fewer eligible
 words remain, the preview offers the remainder; if none remain, it explains that
@@ -212,7 +221,7 @@ reading (`食べる[たべる]`). These are dictionary preferences,
 not a corpus frequency ranking. English contains dictionary glosses; Sentence,
 Media, and other fields are blank. Anki's note templates determine the number of
 cards. Daily limits and scheduling settings stay unchanged. The first preview
-may update the pinned reference snapshot to retain preferred-form metadata.
+may update the pinned reference snapshot to load vocabulary types and preferred study forms.
 
 Entries with the same preferred written word share a note, for example
 `角[かく・つの・かど]`, with numbered definitions grouped by reading. If a unique

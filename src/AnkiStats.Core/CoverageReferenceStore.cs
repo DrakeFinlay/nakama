@@ -110,7 +110,8 @@ public sealed class CoverageReferenceStore(string root)
                 word.GetProperty("sense").EnumerateArray().Select(s => new DictionarySense(
                     s.GetProperty("gloss").EnumerateArray().Where(g => g.GetProperty("lang").GetString() == "eng").Select(g => g.GetProperty("text").GetString()!).ToList(),
                     s.TryGetProperty("appliesToKanji", out var sk) ? sk.EnumerateArray().Select(v => v.GetString()!).ToList() : ["*"],
-                    s.TryGetProperty("appliesToKana", out var sr) ? sr.EnumerateArray().Select(v => v.GetString()!).ToList() : ["*"])).ToList()));
+                    s.TryGetProperty("appliesToKana", out var sr) ? sr.EnumerateArray().Select(v => v.GetString()!).ToList() : ["*"])).ToList(),
+                VocabularyTypes.Classify(word, writtenForm)));
         }
         var byId = entries.ToDictionary(e => e.Id);
         var unlinked = 0;
@@ -125,6 +126,7 @@ public sealed class CoverageReferenceStore(string root)
                 if (!entry.Levels.Contains(level)) entry.Levels.Add(level);
             }
         }
-        return new(new(DictionaryVersion, json.RootElement.GetProperty("dictDate").GetString()!, JlptRevision, unlinked, Attribution, FormSelectionVersion: 1, SenseVersion: 1), entries);
+        return new(new(DictionaryVersion, json.RootElement.GetProperty("dictDate").GetString()!, JlptRevision, unlinked, Attribution,
+            FormSelectionVersion: 1, SenseVersion: 1, VocabularyCategoryVersion: VocabularyTypes.CurrentVersion), entries);
     }
 }

@@ -21,6 +21,8 @@ public sealed record CreationResult(List<CreationAttempt> Added, int Skipped, st
 
 public static class NoteCreation
 {
+    private enum BatchMode { CreateOrUpdate, CreateOnly, UpdateOnly }
+
     public const string Destination = "日本語::勉強してる";
     public const string IdentityTag = "ankistats::jmdict::";
     private static readonly Regex AttributionIdentity = new(@"<!-- JMdict © EDRDG; [^<>]*; entry ([0-9]+) -->", RegexOptions.CultureInvariant);
@@ -58,7 +60,7 @@ public static class NoteCreation
         var used = new HashSet<string>();
         foreach (var tier in Tiers)
         {
-            var entries = coverage.Reference.Entries.Where(e => e.StudyEligible && !used.Contains(e.Id)
+            var entries = coverage.Reference.Entries.Where(e => e.StudyEligible && !e.Categories.HasFlag(VocabularyCategory.Loanword) && !used.Contains(e.Id)
                 && (tier == "Common" ? e.Common : e.Levels.Contains(tier))).ToArray();
             random.Shuffle(entries);
             foreach (var entry in entries)
@@ -86,7 +88,43 @@ public static class NoteCreation
     }
     public static Task<CreationPlan> Prepare(AnkiConnectClient client, CoverageAnalysis coverage, ImportedCollection imported, Settings settings,
         int requested, List<CreationAttempt> journal, IProgress<string>? progress = null, Random? random = null, List<MatchDecision>? matchingDecisions = null)
-        => PrepareCandidates(client, coverage, imported, settings, requested, journal, Candidates(coverage, new HashSet<string>(), random), progress, matchingDecisions: matchingDecisions);
+    {
+        RequireVocabularyTypes(coverage.Reference);
+        return PrepareCandidates(client, coverage, imported, settings, requested, journal, Candidates(coverage, new HashSet<string>(), random), progress,
+            matchingDecisions: matchingDecisions);
+    }
+
+    private static IEnumerable<NewVocabularyNote> LoanwordCandidates(CoverageAnalysis coverage, bool common, Random? random)
+    {
+        var blocked = coverage.Database.Concat(coverage.Matches.SelectMany(m => m.ReviewEntryIds)).ToHashSet();
+        var entries = coverage.Reference.Entries.Where(e => e.Common == common && e.Categories.HasFlag(VocabularyCategory.Loanword)
+            && e.StudyForm is not null && !blocked.Contains(e.Id)).ToArray();
+        (random ?? Random.Shared).Shuffle(entries);
+        var tier = common ? "Common loanword" : "Non-common loanword";
+        var groups = new VocabularyConsolidation(coverage.Reference);
+        foreach (var entry in entries)
+        {
+            var group = groups.For(entry);
+            if (group.EntryIds.Count == 0) continue;
+            var parsed = VocabularyExpression.Parse(new(0, group.Front, "", group.Meaning, "Vocabulary", "Japanese"));
+            if (parsed.Error is null && (group.Front == group.Written || parsed.Readings.Count == group.Definitions.Count))
+                yield return VocabularyConsolidation.New(group, tier) with { Word = parsed.Word };
+        }
+    }
+
+    public static Task<CreationPlan> PrepareLoanwords(AnkiConnectClient client, CoverageAnalysis coverage, ImportedCollection imported, Settings settings,
+        bool common, int requested, List<CreationAttempt> journal, IProgress<string>? progress = null, Random? random = null, List<MatchDecision>? matchingDecisions = null)
+    {
+        RequireVocabularyTypes(coverage.Reference);
+        return PrepareCandidates(client, coverage, imported, settings, requested, journal, LoanwordCandidates(coverage, common, random), progress,
+            matchingDecisions: matchingDecisions, mode: BatchMode.CreateOnly);
+    }
+
+    private static void RequireVocabularyTypes(CoverageReference reference)
+    {
+        if (!VocabularyTypes.Available(reference))
+            throw new InvalidOperationException("Download / reinstall reference data in Word Coverage to preview vocabulary batches.");
+    }
 
     public static Task<CreationPlan> PrepareMedia(AnkiConnectClient client, CoverageAnalysis coverage, ImportedCollection imported, Settings settings,
         IEnumerable<MediaMiningWord> words, int requested, List<CreationAttempt> journal, IProgress<string>? progress = null, CancellationToken token = default,
@@ -111,7 +149,7 @@ public static class NoteCreation
 
     private static async Task<CreationPlan> PrepareCandidates(AnkiConnectClient client, CoverageAnalysis coverage, ImportedCollection imported, Settings settings,
         int requested, List<CreationAttempt> journal, IEnumerable<NewVocabularyNote> candidates, IProgress<string>? progress, CancellationToken token = default,
-        List<MatchDecision>? matchingDecisions = null, bool updatesOnly = false)
+        List<MatchDecision>? matchingDecisions = null, BatchMode mode = BatchMode.CreateOrUpdate)
     {
         token.ThrowIfCancellationRequested();
         if (requested <= 0) throw new ArgumentOutOfRangeException(nameof(requested), "Enter a positive number of words.");
@@ -141,10 +179,10 @@ public static class NoteCreation
         foreach (var candidate in candidates)
         {
             token.ThrowIfCancellationRequested();
-            if (candidate.EntryIds.Any(pending.Contains) || !updatesOnly && candidate.EntryIds.Any(ids.Contains) || !fronts.Add(candidate.Word)) continue;
+            if (candidate.EntryIds.Any(pending.Contains) || mode != BatchMode.UpdateOnly && candidate.EntryIds.Any(ids.Contains) || !fronts.Add(candidate.Word)) continue;
             if (liveWords.TryGetValue(candidate.Word, out var existing))
             {
-                if (existing.Count > 1)
+                if (mode == BatchMode.CreateOnly || existing.Count > 1)
                 {
                     continue;
                 }
@@ -159,7 +197,7 @@ public static class NoteCreation
                 if (selected.Count == requested) break;
                 continue;
             }
-            if (updatesOnly || candidate.EntryIds.Any(excluded.Contains)) continue;
+            if (mode == BatchMode.UpdateOnly || candidate.EntryIds.Any(excluded.Contains)) continue;
             progress?.Report($"Preparing missing vocabulary… {selected.Count:N0} / {requested:N0} ready; checking {candidate.Front}");
             var allowed = await client.Call<bool[]>("canAddNotes", new { notes = new[] { Payload(candidate, inventory.ModelFields) } });
             token.ThrowIfCancellationRequested();
@@ -170,9 +208,9 @@ public static class NoteCreation
                 Media = inventory.ModelFields.Contains("Media") ? candidate.Media : "" });
             if (selected.Count == requested) break;
         }
-        if (selected.Count == 0 && !updatesOnly) throw new InvalidOperationException("No eligible missing words remain in this batch after live duplicate, possible-match and pending-attempt checks. Check pending additions or review uncertain matches if needed."
+        if (selected.Count == 0 && mode != BatchMode.UpdateOnly) throw new InvalidOperationException("No eligible missing words remain in this batch after live duplicate, possible-match and pending-attempt checks. Check pending additions or review uncertain matches if needed."
             + (duplicates.Count > 0 ? " Existing duplicate words left unchanged: " + string.Join("; ", duplicates) : ""));
-        return new(profile, model.Id, inventory.ModelFields, selected, updatesOnly ? selected.Count : requested,
+        return new(profile, model.Id, inventory.ModelFields, selected, mode == BatchMode.UpdateOnly ? selected.Count : requested,
             journal.Count(a => a.State == "Pending"), matchingDecisions, duplicates.Distinct().ToList());
     }
 
@@ -195,7 +233,7 @@ public static class NoteCreation
         var candidates = groups.Groups.Where(g => g.EntryIds.Count > 1 || g.Definitions.Count > 1)
             .Select(g => VocabularyConsolidation.New(g, "Common / JLPT"));
         return PrepareCandidates(client, coverage, imported, settings, int.MaxValue, journal, candidates, progress,
-            matchingDecisions: matchingDecisions, updatesOnly: true);
+            matchingDecisions: matchingDecisions, mode: BatchMode.UpdateOnly);
     }
     public static async Task<CreationResult> Create(AnkiConnectClient client, CreationPlan plan, CoverageAnalysis coverage, ImportedCollection imported, Settings settings,
         List<CreationAttempt> journal, Action<List<CreationAttempt>> persist, IProgress<string>? progress = null)
