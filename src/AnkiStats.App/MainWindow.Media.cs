@@ -288,7 +288,7 @@ public partial class MainWindow
     private void ShowMediaWords()
     {
         if (selectedMedia is not { } corpus) return;
-        MediaDetails.Text = $"{corpus.Title} · {corpus.Edition}\n{corpus.Source} · saved {corpus.RetrievedAt.ToLocalTime():g}\n{corpus.Analyzer}\nJMdict {corpus.DictionaryVersion} · source hash {corpus.ContentHash[..Math.Min(12, corpus.ContentHash.Length)]}\n{corpus.Attribution}\n{corpus.SourceUrl}";
+        MediaDetails.Text = $"{corpus.Title} · {corpus.Edition}\n{corpus.Source} · saved {corpus.RetrievedAt.ToLocalTime():g}\n{corpus.Analyzer}\nJMdict {corpus.DictionaryVersion} · source hash {corpus.ContentHash[..Math.Min(12, corpus.ContentHash.Length)]}\n{corpus.Attribution}\n{corpus.SourceUrl}\nEligible words: study-eligible Common or JLPT entries with at least 2 uses in this title.";
         if (MediaWordFilter.SelectedIndex == 3)
         {
             var ids = vocabularyMatcher?.Entries;

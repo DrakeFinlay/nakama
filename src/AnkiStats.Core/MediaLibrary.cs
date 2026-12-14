@@ -45,12 +45,13 @@ public static class MediaAnalysis
         foreach (var group in corpus.Words.Where(w => w.EntryId is not null && entries.ContainsKey(w.EntryId)).GroupBy(w => w.EntryId!))
         {
             var entry = entries[group.Key];
-            var eligible = entry.StudyEligible && (entry.Common || entry.Levels.Count > 0);
+            var occurrences = group.Sum(w => w.Occurrences);
+            var eligible = entry.StudyEligible && (entry.Common || entry.Levels.Count > 0) && occurrences > 1;
             var status = coverage.Database.Contains(entry.Id) ? "In Anki" : pending.Contains(entry.Id) ? "Needs review" : eligible ? "Remaining" : "Not in Anki";
             rows.Add(new(entry.Id, entry.StudyForm?.Written ?? entry.Spellings.FirstOrDefault() ?? entry.Readings[0].Text,
                 entry.StudyForm?.Reading ?? entry.Readings[0].Text, entry.Meaning,
                 string.Join(" / ", (entry.Common ? new[] { "Common" } : []).Concat(entry.Levels)),
-                group.Sum(w => w.Occurrences), status, eligible));
+                occurrences, status, eligible));
         }
         return new(rows.OrderByDescending(w => w.Eligible).ThenByDescending(w => w.Occurrences).ToList(),
             rows.Count(w => w.Eligible), rows.Count(w => w.Eligible && w.Status == "In Anki"),

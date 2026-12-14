@@ -54,8 +54,9 @@ Initial whole-title media support is implemented; see [Media](media.md) for
 online/local acquisition, agreed mining criteria, metrics and current limits.
 The proposals below retain longer-term context; unread-position tracking and
 broader media candidate sources remain unimplemented. The initial corpus is F/SN;
-Common ∪ JLPT is eligible, including particles/auxiliaries, and presence in any
-mapped Anki deck counts as mined. Names are not categorically excluded.
+Common ∪ JLPT is eligible subject to the reference study exclusions and at least
+two uses in the title. Completed-title selections combine occurrences before
+applying this threshold. Presence in any mapped Anki deck counts as mined.
 
 Nakama shows the remaining eligible vocabulary candidates for each title and
 provides an inspectable list. The comparison updates after a successful refresh.
@@ -64,9 +65,9 @@ Treat “remaining cards” as unique eligible vocabulary candidates; separately
 explain how many Anki cards the resulting notes might generate. Repeated word
 occurrences and sibling cards must not inflate the candidate count.
 
-Further configurable criteria could include title-specific frequency and optional
-name exclusions. The implemented default is Common ∪ JLPT without categorical
-POS/name exclusion, and Suspended counts as present. Ambiguous source analyses
+Further configurable criteria could include a higher frequency threshold and
+optional name exclusions. The implemented default is study-eligible Common ∪ JLPT
+with at least two occurrences, and Suspended counts as present. Ambiguous source analyses
 and possible unresolved Anki matches remain separate from remaining candidates.
 
 Distinguish whole-title opportunities from words in the unread portion. The

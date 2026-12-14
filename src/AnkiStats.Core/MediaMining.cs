@@ -47,7 +47,9 @@ public static class MediaMining
                     g.Count(), g.Sum(w => w.Uses), string.Join(" · ", g.Select(w => w.Corpus.Title).Order(StringComparer.Ordinal)),
                     entry.StudyEligible && (entry.Common || entry.Levels.Count > 0), example?.Sentence ?? "", example?.Corpus.Title ?? "");
             });
-        return words.Where(w => w.Eligible == eligible && w.TitleCount >= minimumTitles)
+        // Apply the occurrence threshold after combining the selected completed titles:
+        // one use in each of two works qualifies, even though neither qualifies alone.
+        return words.Where(w => w.Eligible == eligible && (!eligible || w.Occurrences > 1) && w.TitleCount >= minimumTitles)
             .Select(w => w.Sentence.Length == 0 && examples.TryGetValue(w.EntryId, out var example)
                 ? w with { Sentence = example.Sentence, SentenceSource = example.Title } : w)
             .OrderByDescending(w => w.TitleCount).ThenByDescending(w => w.Occurrences).ThenBy(w => w.EntryId, StringComparer.Ordinal).ToList();
