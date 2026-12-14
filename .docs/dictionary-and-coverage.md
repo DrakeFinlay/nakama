@@ -68,7 +68,9 @@ See [JMdict field definitions](https://www.edrdg.org/jmdict/jmdict_dtd_h.html).
 Reference downloads store the derived categories and a classification version.
 Older bundles continue to support the regular coverage and matching views. Select
 **Download / reinstall reference data** to enable the new counts, word browser,
-and common loanword batches. The dedicated batch samples common loanwords with
+and loanword batches. Nakama also updates older reference data when you preview a
+batch. **Preview JLPT / Common** skips classified loanwords at every tier. **Preview
+Loanwords** shuffles the selected common or non-common pool of loanwords with
 usable study forms, including usually-kana entries. It uses the existing live
 duplicate checks and journal, and only creates new notes.
 

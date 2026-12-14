@@ -62,7 +62,8 @@ internal static class NoteCreationChecks
     private static async Task RunAsync(Action<bool, string> check, string sandbox)
     {
         DictionaryEntry Entry(int n, string tier, bool common = true) => new(n.ToString(), ["語" + (char)('一' + n)], [new("ご" + new string('あ', n), ["*"])], "synthetic meaning " + n, common, tier.Length == 0 ? [] : [tier], new("語" + (char)('一' + n), "ご" + new string('あ', n)));
-        var reference = new CoverageReference(new("synthetic", "2026-11-02", "synthetic", 0, "Synthetic reference", FormSelectionVersion: 1),
+        var reference = new CoverageReference(new("synthetic", "2026-11-02", "synthetic", 0, "Synthetic reference",
+            FormSelectionVersion: 1, VocabularyCategoryVersion: VocabularyTypes.CurrentVersion),
             Enumerable.Range(1, 6).Select(n => Entry(n, "N5")).Concat(Enumerable.Range(7, 6).Select(n => Entry(n, "N4")))
                 .Concat(new[] { Entry(13, "N3"), Entry(14, "N2"), Entry(15, "N1"), Entry(16, "") }).ToList());
         var settings = new Settings { ProfileFolder = Path.Combine(sandbox, "Synthetic"), Mappings = [new() { NoteTypeId = 7, Category = "Vocabulary", Expression = 0, Meaning = 1 }] };

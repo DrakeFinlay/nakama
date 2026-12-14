@@ -166,21 +166,24 @@ category as a percentage of the installed English dictionary’s entries. It
 measures dictionary entries rather than how often words occur in Japanese. Here,
 Common uses JMdict’s common flag before the general study-list filters.
 
-Select **Browse vocabulary types** to switch categories, choose common or all
+Select **Browse vocabulary types** to switch categories, choose common, non-common, or all
 entries, and filter by Anki status. Unresolved possible matches are marked in
 the list. The loanword classification includes katakana coinages like
 サラリーマン and skips mixed forms like 消しゴム. Where the dictionary has no
 origin, the app uses spelling and tags to estimate the category. If the section
 asks you to update, select **Download / reinstall reference data** once.
 
-To add common loanwords, open Anki and go to **Word Coverage → Add missing words
-to Anki**. Enter the number you want, check **Common loanwords only**, and select
-**Preview new notes**. Review the randomly selected notes and remove any you want
-to skip. Select **Create** to add the remaining notes to `日本語::勉強してる`.
-The batch checks the live collection, skips confirmed duplicates and possible
-matches, and can return fewer notes if the pool is small. Existing notes are left
-as they are. The general study-list filters do not remove usually-katakana
-loanwords from this dedicated batch.
+To add loanwords, open Anki and go to **Word Coverage → Add missing words to Anki**.
+Enter the number you want, choose **Common** or **Non-common** next to **Preview
+Loanwords**, and select that button. Nakama picks a random batch from the chosen
+list. Review it, remove any words you want to skip, and select **Create** to add
+the remaining notes to `日本語::勉強してる`. The preview checks the live collection,
+skips duplicates and possible matches, and can return fewer words if your list
+has too few remaining. This batch only creates new notes and can include
+usually-katakana entries.
+
+Use **Preview JLPT / Common** for the general study list. It skips loanwords at
+every tier, including those that have JLPT levels.
 
 Choose **Copy coverage table**, then paste into Google Docs or Sheets. The copy
 includes the column headings and every reference-list row in the table's current
@@ -268,7 +271,7 @@ Refresh if live access requires it. Previous cached statistics remain available.
 
 1. Open Anki on the same profile that Nakama imported.
 2. In **Word Coverage → Add missing words to Anki**, enter a positive whole number.
-3. Select **Preview new notes** and review the proposed Front/English fields.
+3. Select **Preview JLPT / Common** and review the proposed Front/English fields.
 4. To skip words, select one or more rows (Ctrl/Shift selects multiple), then choose
    **Remove selected** or press **Delete**. The preview and Create count update.
    Removal affects this batch only; it does not permanently exclude the word or

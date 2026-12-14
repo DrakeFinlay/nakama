@@ -80,9 +80,8 @@ public partial class MainWindow
     {
         var counts = coverage is null ? [] : VocabularyTypes.Count(coverage);
         VocabularyTypeGrid.ItemsSource = counts;
-        if (counts.Count == 0) CommonLoanwordsOnly.IsChecked = false;
         VocabularyTypeStatus.Text = coverage is null ? "Install reference data and refresh your collection to see vocabulary types."
-            : counts.Count == 0 ? "Select Download / reinstall reference data to enable vocabulary type coverage and common loanword batches."
+            : counts.Count == 0 ? "Select Download / reinstall reference data to enable vocabulary type coverage and loanword batches."
             : "Confirmed entries in the active deck profile, including suspended cards. Common uses JMdict’s common flag. Loanwords are estimated from origin and spelling.";
     }
 
@@ -96,7 +95,7 @@ public partial class MainWindow
         var filters = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
         DockPanel.SetDock(filters, Dock.Top); layout.Children.Add(filters);
         var category = AddFilter("Vocabulary type", "Loanwords", "Onomatopoeia");
-        var scope = AddFilter("Dictionary scope", "Common entries", "All entries");
+        var scope = AddFilter("Dictionary scope", "Common entries", "Non-common entries", "All entries");
         var status = AddFilter("Anki status", "All statuses", "In Anki", "No confirmed match");
         var summary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
         DockPanel.SetDock(summary, Dock.Top); layout.Children.Add(summary);
@@ -124,7 +123,8 @@ public partial class MainWindow
         void Filter()
         {
             var type = category.SelectedIndex == 0 ? VocabularyCategory.Loanword : VocabularyCategory.Onomatopoeia;
-            var rows = current.Reference.Entries.Where(entry => entry.Categories.HasFlag(type) && (scope.SelectedIndex != 0 || entry.Common))
+            var rows = current.Reference.Entries.Where(entry => entry.Categories.HasFlag(type)
+                    && (scope.SelectedIndex == 2 || entry.Common == (scope.SelectedIndex == 0)))
                 .Select(entry => new { Entry = entry, InAnki = current.Database.Contains(entry.Id) })
                 .Where(row => status.SelectedIndex == 0 || row.InAnki == (status.SelectedIndex == 1))
                 .Select(row => new { row.Entry.Id, row.Entry.Meaning,

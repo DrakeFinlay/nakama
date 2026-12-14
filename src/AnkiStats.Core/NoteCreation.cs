@@ -59,7 +59,7 @@ public static class NoteCreation
         var used = new HashSet<string>();
         foreach (var tier in Tiers)
         {
-            var entries = coverage.Reference.Entries.Where(e => e.StudyEligible && !used.Contains(e.Id)
+            var entries = coverage.Reference.Entries.Where(e => e.StudyEligible && !e.Categories.HasFlag(VocabularyCategory.Loanword) && !used.Contains(e.Id)
                 && (tier == "Common" ? e.Common : e.Levels.Contains(tier))).ToArray();
             random.Shuffle(entries);
             foreach (var entry in entries)
@@ -87,16 +87,19 @@ public static class NoteCreation
     }
     public static Task<CreationPlan> Prepare(AnkiConnectClient client, CoverageAnalysis coverage, ImportedCollection imported, Settings settings,
         int requested, List<CreationAttempt> journal, IProgress<string>? progress = null, Random? random = null, List<MatchDecision>? matchingDecisions = null)
-        => PrepareCandidates(client, coverage, imported, settings, requested, journal, Candidates(coverage, new HashSet<string>(), random), progress, matchingDecisions: matchingDecisions);
-
-    public static IEnumerable<NewVocabularyNote> CommonLoanwordCandidates(CoverageAnalysis coverage, Random? random = null)
     {
-        if (!VocabularyTypes.Available(coverage.Reference))
-            throw new InvalidOperationException("Download / reinstall reference data in Word Coverage to add common loanwords.");
+        RequireVocabularyTypes(coverage.Reference);
+        return PrepareCandidates(client, coverage, imported, settings, requested, journal, Candidates(coverage, new HashSet<string>(), random), progress,
+            matchingDecisions: matchingDecisions);
+    }
+
+    private static IEnumerable<NewVocabularyNote> LoanwordCandidates(CoverageAnalysis coverage, bool common, Random? random)
+    {
         var blocked = coverage.Database.Concat(coverage.Matches.SelectMany(m => m.ReviewEntryIds)).ToHashSet();
-        var entries = coverage.Reference.Entries.Where(e => e.Common && e.Categories.HasFlag(VocabularyCategory.Loanword)
+        var entries = coverage.Reference.Entries.Where(e => e.Common == common && e.Categories.HasFlag(VocabularyCategory.Loanword)
             && e.StudyForm is not null && !blocked.Contains(e.Id)).ToArray();
         (random ?? Random.Shared).Shuffle(entries);
+        var tier = common ? "Common loanword" : "Non-common loanword";
         var groups = new VocabularyConsolidation(coverage.Reference);
         foreach (var entry in entries)
         {
@@ -104,14 +107,23 @@ public static class NoteCreation
             if (group.EntryIds.Count == 0) continue;
             var parsed = VocabularyExpression.Parse(new(0, group.Front, "", group.Meaning, "Vocabulary", "Japanese"));
             if (parsed.Error is null && (group.Front == group.Written || parsed.Readings.Count == group.Definitions.Count))
-                yield return VocabularyConsolidation.New(group, "Common loanword") with { Word = parsed.Word };
+                yield return VocabularyConsolidation.New(group, tier) with { Word = parsed.Word };
         }
     }
 
-    public static Task<CreationPlan> PrepareCommonLoanwords(AnkiConnectClient client, CoverageAnalysis coverage, ImportedCollection imported, Settings settings,
-        int requested, List<CreationAttempt> journal, IProgress<string>? progress = null, Random? random = null, List<MatchDecision>? matchingDecisions = null)
-        => PrepareCandidates(client, coverage, imported, settings, requested, journal, CommonLoanwordCandidates(coverage, random), progress,
+    public static Task<CreationPlan> PrepareLoanwords(AnkiConnectClient client, CoverageAnalysis coverage, ImportedCollection imported, Settings settings,
+        bool common, int requested, List<CreationAttempt> journal, IProgress<string>? progress = null, Random? random = null, List<MatchDecision>? matchingDecisions = null)
+    {
+        RequireVocabularyTypes(coverage.Reference);
+        return PrepareCandidates(client, coverage, imported, settings, requested, journal, LoanwordCandidates(coverage, common, random), progress,
             matchingDecisions: matchingDecisions, mode: BatchMode.CreateOnly);
+    }
+
+    private static void RequireVocabularyTypes(CoverageReference reference)
+    {
+        if (!VocabularyTypes.Available(reference))
+            throw new InvalidOperationException("Download / reinstall reference data in Word Coverage to preview vocabulary batches.");
+    }
 
     public static Task<CreationPlan> PrepareMedia(AnkiConnectClient client, CoverageAnalysis coverage, ImportedCollection imported, Settings settings,
         IEnumerable<MediaMiningWord> words, int requested, List<CreationAttempt> journal, IProgress<string>? progress = null, CancellationToken token = default,

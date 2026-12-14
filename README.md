@@ -116,8 +116,8 @@ Jisho tags and are not official exam inventories.
 
 Under **Vocabulary types**, see how many common and overall JMdict loanwords and
 onomatopoeic entries your active deck profile contains. **Browse vocabulary types**
-shows the words behind the totals. **Common loanwords only** under **Add missing
-words to Anki** selects a batch of missing loanwords to preview and create. If the
+shows the words behind the totals. Under **Add missing words to Anki**, select
+**Common** or **Non-common** and use **Preview Loanwords** to sample that list. If the
 section asks for updated data, select **Download / reinstall reference data** once.
 See [the user's guide](.docs/USER-GUIDE.md#track-loanwords-and-onomatopoeia).
 
@@ -192,15 +192,17 @@ Reference data is licensed under CC BY-SA 4.0; see [third-party notices](THIRD-P
 Install [AnkiConnect](https://ankiweb.net/shared/info/2055492159) in Anki and restart
 Anki once. Keep Anki open on the same profile selected in Nakama. Inspect,
 preview, save settings, and refresh without closing Anki. In Word Coverage, enter a positive whole number under **Add missing
-words to Anki**, select **Preview new notes**, review the batch, and select
+words to Anki**, select **Preview JLPT / Common**, review the batch, and select
 **Create … · Update …**. Preview and Cancel leave Anki unchanged.
 Select one or more preview rows and choose **Remove selected** or press Delete
 to trim the batch. Counts update and Create is disabled when no rows remain.
 Removed words may appear in later previews; removal does not change dataset eligibility.
 
-Selection is random without replacement within **N5 → N4 → N3 → N2 → N1 → Common**.
-It spills into the next tier, counts overlapping dictionary IDs once, and excludes
-confirmed database entries and unresolved possible matches. Before preview and
+**Preview JLPT / Common** samples without replacement within **N5 → N4 → N3 → N2 → N1 → Common**.
+It spills into the next tier, counts overlapping dictionary IDs once, and skips
+loanwords, confirmed database entries, and unresolved possible matches. **Preview
+Loanwords** samples the selected **Common** or **Non-common** list without spillover
+and only creates new notes. Before preview and
 again before creation, the app checks live vocabulary across the entire running
 collection, including decks outside the imported selection. If fewer eligible
 words remain, the preview offers the remainder; if none remain, it explains that
@@ -212,7 +214,7 @@ reading (`食べる[たべる]`). These are dictionary preferences,
 not a corpus frequency ranking. English contains dictionary glosses; Sentence,
 Media, and other fields are blank. Anki's note templates determine the number of
 cards. Daily limits and scheduling settings stay unchanged. The first preview
-may update the pinned reference snapshot to retain preferred-form metadata.
+may update the pinned reference snapshot to load vocabulary types and preferred study forms.
 
 Entries with the same preferred written word share a note, for example
 `角[かく・つの・かど]`, with numbered definitions grouped by reading. If a unique

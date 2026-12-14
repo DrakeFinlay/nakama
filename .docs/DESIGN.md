@@ -148,8 +148,8 @@ assigned guessed identities. Reinstall reuses pinned snapshots; newer pins
 require an app update. Failed downloads preserve the previous reference.
 
 Vocabulary-type coverage uses those same confirmed database IDs against raw
-JMdict common flags and full-dictionary category totals. The dedicated common
-loanword batch uses that category and the live creation checks. See
+JMdict common flags and full-dictionary category totals. The dedicated loanword
+batch uses that category and the live creation checks. See
 [classification and batch rules](dictionary-and-coverage.md#vocabulary-types).
 
 ### Matching and correction
@@ -243,9 +243,11 @@ pool. A single title's Word list supports selection on any shelf.
 
 ## 4. Explicit new-note creation
 
-A positive requested number selects random unique missing entries in this order:
-N5 → N4 → N3 → N2 → N1 → Common. Selection spills into subsequent tiers and
-deduplicates overlapping memberships. Confirmed database entries, unresolved
+A positive requested number selects random unique missing entries. JLPT / Common
+uses N5 → N4 → N3 → N2 → N1 → Common, skips loanwords at every tier, and
+deduplicates overlapping memberships while spilling into subsequent tiers. The
+loanword batch shuffles only the selected common or non-common pool and creates
+new notes. Confirmed database entries, unresolved
 possible matches, live duplicates, and pending/acknowledged creation identities
 are excluded. A smaller remainder is offered when necessary; no eligible entries
 produces an explicit exhaustion error.
