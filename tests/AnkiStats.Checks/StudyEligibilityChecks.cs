@@ -39,7 +39,7 @@ internal static class StudyEligibilityChecks
             "Word Coverage candidates share the database study policy");
         var empty = new VocabularyMatcher(reference).Analyze(new());
         var corpus = new MediaCorpus("study-policy", "Synthetic", 1, "", "Synthetic", "", "Synthetic", "", "Synthetic", "synthetic",
-            DateTimeOffset.UtcNow, null, ids.Select((id, i) => new MediaWord(id, forms[i], forms[i], 1, "Resolved")).ToList(), MediaShelves.Completed);
+            DateTimeOffset.UtcNow, null, ids.Select((id, i) => new MediaWord(id, forms[i], forms[i], 2, "Resolved")).ToList(), MediaShelves.Completed);
         check(MediaAnalysis.Compare(corpus, empty) is { Eligible: 2, Other: 4 }
             && MediaMining.Missing([corpus], empty, 1, true).Count == 2
             && MediaMining.Missing([corpus], empty, 1, false).Count == 4,

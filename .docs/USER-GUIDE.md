@@ -64,6 +64,7 @@ means you are looking at isolated development data.
 | Inspect your profile, save import settings, or refresh | Either — keep AnkiConnect enabled for live access while Anki is open |
 | Explore already imported stats, switch deck profiles, or export | Either — these use cached data |
 | Preview/Create new notes or Check pending additions | Yes — open the same profile with AnkiConnect enabled |
+| Run ANKI functions | Yes — open the same profile with AnkiConnect enabled |
 
 - **Fast Refresh** is for everyday study. With Anki open, it reuses the local
   cache and checks for card and note changes, new reviews, and recent undos. The
@@ -87,10 +88,11 @@ previewing and saving a refreshed import.
 | --- | --- |
 | Overview | Vocabulary inventory, total answers, ordinary-review Again rate, recorded hours, coverage summary, daily discovery, and review-rhythm charts |
 | Vocabulary | Search/sort entries, inspect supporting note/card IDs by double-clicking, inspect skipped expressions, and export the current table |
-| Word Coverage | Overall JMdict and Common/JLPT coverage, table copy, missing-word reports, match review, stem families, and new vocabulary notes |
+| Word Coverage | Overall JMdict, Common/JLPT and vocabulary-type coverage, table copy, missing-word reports, match review, stem families, and new vocabulary notes |
 | Sentences | Card and character totals, a random sentence, and an optional scan for missing words |
 | Media | Title shelves, Jiten search, local text analysis, and mining by individual title or selected Completed titles. [Media guide](media.md) |
 | Mappings | Review uncertain Anki/media matches, confirm grammar links, configure label aliases, and manage manual cleanup; see [Mappings guide](mappings.md) |
+| ANKI functions | Run deck maintenance. Check unused Kanji unsuspends matching cards and provides a review summary; see [maintenance guide](anki-functions.md) |
 | Reviews | Daily/weekly volume, time-of-day breakdowns, Again rates, response times, and ordinary-review card rankings |
 | Insights | Explore the supported discoveries and their explanations |
 | Calendar | Select a current/historical streak, inspect daily answer counts, and scroll across years |
@@ -141,7 +143,7 @@ The acceptable learning-word dataset excludes all dictionary interjections
 and JMdict 1586730, the 粗／荒／アラ entry
 for fish remains, flaws, and chaff. These entries do not contribute to Common/JLPT
 table numerators, denominators, cumulative rows, missing-word reports, or automatic
-Word Coverage generation. Usually-kana entries are excluded even if a kanji form
+default Word Coverage generation. Usually-kana entries are excluded even if a kanji form
 is marked common. Kana spelling alone and word length are not exclusion tests.
 Excluded entries remain in **All entries**, overall database totals, and matching
 for existing notes. Older installed references receive this policy automatically;
@@ -155,6 +157,35 @@ size. Duplicate notes/cards and alternative spellings do not multiply entries;
 unresolved possible matches do not count as confirmed. Overview repeats this
 overall count. These totals reuse existing matching results, with no extra Anki
 queries or matching pass. They update with ordinary refresh and profile changes.
+
+### Track loanwords and onomatopoeia
+
+Open **Word Coverage → Vocabulary types**. **Common in Anki** shows the number and
+percentage of each category’s common words you have. **All in Anki** includes
+uncommon entries too. Both count distinct confirmed dictionary matches in the
+active deck profile, including suspended cards. **Share of JMdict** shows the
+category as a percentage of the installed English dictionary’s entries. It
+measures dictionary entries rather than how often words occur in Japanese. Here,
+Common uses JMdict’s common flag before the general study-list filters.
+
+Select **Browse vocabulary types** to switch categories, choose common, non-common, or all
+entries, and filter by Anki status. Unresolved possible matches are marked in
+the list. The loanword classification includes katakana coinages like
+サラリーマン and skips mixed forms like 消しゴム. Where the dictionary has no
+origin, the app uses spelling and tags to estimate the category. If the section
+asks you to update, select **Download / reinstall reference data** once.
+
+To add loanwords, open Anki and go to **Word Coverage → Add missing words to Anki**.
+Enter the number you want, choose **Common** or **Non-common** next to **Preview
+Loanwords**, and select that button. Nakama picks a random batch from the chosen
+list. Review it, remove any words you want to skip, and select **Create** to add
+the remaining notes to `日本語::勉強してる`. The preview checks the live collection,
+skips duplicates and possible matches, and can return fewer words if your list
+has too few remaining. This batch only creates new notes and can include
+usually-katakana entries.
+
+Use **Preview JLPT / Common** for the general study list. It skips loanwords at
+every tier, including those that have JLPT levels.
 
 Choose **Copy coverage table**, then paste into Google Docs or Sheets. The copy
 includes the column headings and every reference-list row in the table's current
@@ -242,7 +273,7 @@ Refresh if live access requires it. Previous cached statistics remain available.
 
 1. Open Anki on the same profile that Nakama imported.
 2. In **Word Coverage → Add missing words to Anki**, enter a positive whole number.
-3. Select **Preview new notes** and review the proposed Front/English fields.
+3. Select **Preview JLPT / Common** and review the proposed Front/English fields.
 4. To skip words, select one or more rows (Ctrl/Shift selects multiple), then choose
    **Remove selected** or press **Delete**. The preview and Create count update.
    Removal affects this batch only; it does not permanently exclude the word or
@@ -261,8 +292,12 @@ decks outside the active statistics selection, so a preview may offer fewer word
 than a missing-word report suggests.
 
 Notes use preferred dictionary forms such as `食べる[たべる]`,
-with English glosses. Sentence, Media, and other fields are blank. No tags are
-added. Hidden attribution in English retains the dictionary identity. Anki's
+with English glosses. Sentence, Media, and other fields are blank. New notes
+automatically receive plain `N5`–`N1` tags for the included entries' actual JLPT
+memberships. A combined note can receive several levels; Common-only and non-JLPT
+words receive no level tag. Media creation uses the same rule. See
+[JLPT tags](jlpt-tags.md) to find suspended words by level or backfill existing
+notes. Hidden attribution in English retains the dictionary identity. Anki's
 templates control how many cards each note generates. The app does not change
 daily limits or scheduling settings. Entries with the same preferred written word
 share a note such as `角[かく・つの・かど]`, with definitions grouped by reading.
@@ -295,6 +330,8 @@ under `%LOCALAPPDATA%\AnkiStats`, accessible with **Open app data folder**. Expo
 go where you choose. There is no telemetry. Analysis never changes the source
 collection. Explicit Create adds notes through AnkiConnect; the Mappings popup
 can update displayed expression/reading fields when its correction checkbox is enabled.
+**ANKI functions → Check unused Kanji** can also unsuspend matching cards in
+`漢字::Unused`; it leaves them there for your review and manual move.
 Keep ordinary Anki backups; the stats cache is not an Anki backup.
 
 For implementation details, read the [program guide](program-guide.md).

@@ -140,8 +140,76 @@ or per media corpus/source form. Note expression, reading or normalized meaning
 changes invalidate a note's approval. A changed script hash, analyzer, corpus
 dictionary version or source identity invalidates a media approval. Removed
 dictionary IDs also need review. Saved source links are applied over the cached
-raw corpus without rewriting it. Only explicit confirmation with the correction
-checkbox enabled, or its guarded Undo, modifies an existing Anki note.
+raw corpus without rewriting it. Popup confirmation with the correction checkbox
+enabled, its guarded Undo, or an explicitly reviewed maintenance plan can modify
+an existing Anki note.
+
+## Assisted maintenance of unresolved notes
+
+An individually reviewed maintenance pass can resolve **日本語** notes in the
+unresolved queue, including **Manual cleanup**, without revisiting confirmed or
+ignored notes. Meanings take priority when readings or written forms disagree.
+Only approve matches judged at least 90% confident; leave ambiguous notes for
+later. A score in the maintenance plan records the reviewer's judgment, rather
+than a measured probability or automatic similarity threshold.
+
+For ordinary vocabulary, the pass can correct an incorrect expression or reading
+through AnkiConnect. It preserves meanings, other fields, tags, cards and review
+history. Grammar and descriptive labels, including conjugation exercises,
+remain unchanged while receiving local dictionary links. Valid inflected forms
+can link to their dictionary lemma without replacing the wording on the card.
+
+Keep Anki open on the matching profile with AnkiConnect enabled. After a pass,
+click **Refresh 日本語 mappings** in Nakama to reload the corrected notes and
+saved links. Remaining items are still available for ordinary popup review;
+unselected cleanup entries retain their previous state. Applied field edits
+appear under **Anki field corrections**. Popup Undo does not cover an external
+maintenance pass: its private receipts retain the exact prior fields for guarded
+recovery. Resetting a dictionary link does not reverse an Anki edit.
+
+### Maintenance commands
+
+These developer commands export private note text and require an ignored output
+folder such as `.tools/mapping-review`. Never commit the exports, reviewed plan,
+SQLite backup or receipts. Substitute the installed app-data folder from
+**Settings → Open app-data folder** for `<app-data>`. The project-local .NET SDK
+can replace `dotnet` when needed.
+
+```powershell
+dotnet run --project tests/AnkiStats.Checks -c Release -- --export-mapping-review "<app-data>" .tools/mapping-review
+dotnet run --project tests/AnkiStats.Checks -c Release -- --lookup-mapping-review "<app-data>" .tools/mapping-review/lookups.json "食べる" "の"
+dotnet run --project tests/AnkiStats.Checks -c Release -- --validate-mapping-review "<app-data>" .tools/mapping-review/reviewed-plan.json
+dotnet run --project tests/AnkiStats.Checks -c Release -- --apply-mapping-review "<app-data>" .tools/mapping-review/reviewed-plan.json .tools/mapping-review/receipts-1
+dotnet run --project tests/AnkiStats.Checks -c Release -- --verify-mapping-review "<app-data>" .tools/mapping-review/receipts-1
+```
+
+Export and lookup read the app database and installed dictionary only. Export
+produces `queue.json`, `candidates.json` and an empty `plan.json`; review each
+selection and save the completed plan separately as `reviewed-plan.json`.
+Each `Approvals` item needs `NoteId`, the exported `Fingerprint`, a list of
+installed `EntryIds`, `Confidence` from 0.90 to 1.0, a meaningful `Reason`, and
+the exact final `Expression` and `Reading`. Preserve original fields when only
+approving a local link. Dictionary lookup results are suggestions, not approvals.
+
+Validation rejects changed/resolved notes, other collections or dictionary
+versions, duplicate approvals, missing IDs and unsupported corrected readings.
+Apply saves a SQLite backup and preflights every note's live profile, model,
+fields and 日本語 membership, recording exact field receipts in the supplied
+private folder before any Anki writes. It journals each field write before
+sending it, reads back the result, saves the local link with the corrected fingerprint and removes only
+that note's cleanup record. Use a new receipts directory for each invocation.
+Set `ANKICONNECT_API_KEY` in the process environment if AnkiConnect requires a key.
+Do not review or edit these same notes in another window during application.
+
+If a live check or write fails, the command stops; earlier verified changes
+remain applied. Inspect `result.json`, the per-note receipts and Nakama's
+correction history before retrying. Refresh and export a new plan for the
+remaining unresolved notes. A pending write is never automatically repeated;
+use **Check selected correction status (read only)** to investigate it first.
+Verify checks every approved live note against its receipt, including untouched
+fields, and checks saved links, remaining cleanup and preservation of unselected
+cached notes, cards and reviews against the backup. It saves `verification.json`
+in the receipts folder without changing Anki or the app database.
 
 ## Validation
 
@@ -150,6 +218,8 @@ links, deck cohorts, stale decisions, cleanup, source projections and live dupli
 checks.
 `NoteCorrectionChecks.cs` verifies correction proposals, live guards, preservation
 of other fields, exact Undo, lost/no-op responses and durable correction receipts.
+`MappingMaintenanceChecks.cs` verifies maintenance confidence/identity guards,
+queue membership, dictionary-supported corrections and label preservation.
 To create a synthetic UI session in an empty ignored folder:
 
 ```powershell

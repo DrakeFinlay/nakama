@@ -24,9 +24,10 @@ create new notes for missing vocabulary.
 | Deck profiles | Named selections, Japanese/Kanji/combined presets when available, shared mappings and time zone, synchronized active-profile selectors |
 | Vocabulary | Distinct expression/reading inventory, search, sorting, supporting note/card IDs, CSV export |
 | Sentences | Card and character totals, a random Japanese sentence, and an optional scan for missing words in 日本語 and its subdecks |
-| Word Coverage | Overall JMdict and Common/JLPT coverage, cumulative unions, clipboard table copy, Markdown reports, match corrections, and conservative stem families |
+| Word Coverage | Overall JMdict and Common/JLPT coverage, loanword and onomatopoeia coverage, cumulative unions, clipboard table copy, Markdown reports, match corrections, and conservative stem families |
 | Mappings | Review uncertain Anki and media forms, confirm grammar links, manage aliases and cleanup, and apply guarded expression/reading corrections to Anki |
-| Note creation | Previewed batches from missing reference entries, Completed media pools, or selected words from a title on any shelf; fixed study deck, live duplicate checks, tag-free notes, interrupted-attempt recovery through AnkiConnect |
+| ANKI functions | Explicit live maintenance buttons; unused-kanji Front matching against all mapped vocabulary in 日本語 and descendants, verified unsuspension in the exact 漢字::Unused deck, and copyable results/search |
+| Note creation | Previewed batches from missing reference entries, Completed media pools, or selected words from a title on any shelf; fixed study deck, live duplicate checks, JLPT-tagged new notes, interrupted-attempt recovery through AnkiConnect |
 
 | Reviews | Daily/weekly answer volume, Again rates and recorded response times by time bucket, card rankings |
 | Calendar | Current/historical review streaks and heatmaps using a fixed 4 AM study-day cutoff |
@@ -71,7 +72,7 @@ previous selection rules are retained. Settings changes take effect with a
 successful import, and a failed refresh retains the previous cache's scope.
 
 Navigation contains Overview, Vocabulary, Word Coverage, Sentences, Media,
-Mappings, Reviews, Insights, Calendar, Time Analysis, Learning Patterns, and
+Mappings, ANKI functions, Reviews, Insights, Calendar, Time Analysis, Learning Patterns, and
 Settings. Overview links to details and displays a review-rhythm chart for
 each enabled deck profile. The
 header and Calendar profile selectors stay synchronized. Daily discovery history
@@ -140,12 +141,17 @@ Each Common/N5–N1 denominator counts unique available linked dictionary entrie
 Study eligibility excludes interjections (including greetings), onomatopoeia,
 entries with any usually-kana sense (even with common kanji), and
 curated JMdict entry 1586730 from Common/JLPT numerators, denominators, reports,
-and Word Coverage generation. All entries and overall database totals retain them.
+and the default Word Coverage batch. All entries and overall database totals retain them.
 See [eligibility and legacy reference support](dictionary-and-coverage.md).
 An entry may have multiple memberships. Cumulative rows use unions: Through N3
 means N5 ∪ N4 ∪ N3. Unlinked JLPT rows are disclosed and excluded rather than
 assigned guessed identities. Reinstall reuses pinned snapshots; newer pins
 require an app update. Failed downloads preserve the previous reference.
+
+Vocabulary-type coverage uses those same confirmed database IDs against raw
+JMdict common flags and full-dictionary category totals. The dedicated loanword
+batch uses that category and the live creation checks. See
+[classification and batch rules](dictionary-and-coverage.md#vocabulary-types).
 
 ### Matching and correction
 
@@ -232,15 +238,21 @@ suspended vocabulary. The Import tab ranks resolved missing entries by title
 count, then occurrence count, within the Common/JLPT pool or the pool outside
 both lists. The title picker defaults to all Completed titles and can narrow
 the aggregate to a subset for the current session. The minimum title count
-applies within that selection. Possible Anki matches stay out of the missing
+defaults to 1 and applies within that selection. Common/JLPT candidates require
+at least two combined occurrences across selected Completed corpora; filtering
+happens after aggregation so two single uses in separate works qualify. Individual
+title eligibility and mining percentages instead require two uses in that title.
+Both use the reference study exclusions. Possible Anki matches stay out of the missing
 pool. A single title's Word list supports selection on any shelf.
 [Media guide](media.md)
 
 ## 4. Explicit new-note creation
 
-A positive requested number selects random unique missing entries in this order:
-N5 → N4 → N3 → N2 → N1 → Common. Selection spills into subsequent tiers and
-deduplicates overlapping memberships. Confirmed database entries, unresolved
+A positive requested number selects random unique missing entries. JLPT / Common
+uses N5 → N4 → N3 → N2 → N1 → Common, skips loanwords at every tier, and
+deduplicates overlapping memberships while spilling into subsequent tiers. The
+loanword batch shuffles only the selected common or non-common pool and creates
+new notes. Confirmed database entries, unresolved
 possible matches, live duplicates, and pending/acknowledged creation identities
 are excluded. A smaller remainder is offered when necessary; no eligible entries
 produces an explicit exhaustion error.
@@ -262,7 +274,9 @@ batches leave other fields, including Sentence and Media, blank. Media Import
 batches can include a genuine locally analyzed source sentence and source titles
 in the corresponding fields; unavailable sentences remain blank and visible in
 preview. See [Media](media.md) for Completed-title filtering and selection-based
-imports from an individual title on any shelf. New notes have no tags. Anki's templates
+imports from an individual title on any shelf. New notes receive the union of
+their retained entries' plain N5–N1 reference tags; Common-only and non-JLPT words
+receive no level tags. This also applies to Media creation. Anki's templates
 determine the number of generated cards; daily limits and schedules are unchanged.
 
 Anki must be open on the imported profile with AnkiConnect enabled. Requests use
@@ -365,6 +379,16 @@ The larger insight library and frequency-backed rarity findings remain roadmap
 items rather than completed features.
 
 ## 7. Import safety, persistence, and networking
+
+[ANKI functions](anki-functions.md) is a separate explicit write path through
+AnkiConnect. It reads only Front for matching, includes every vocabulary state
+throughout 日本語 regardless of analysis deck-profile scope, and unsuspends only
+matching suspended cards physically in the exact 漢字::Unused deck. Vocabulary
+types come from saved mappings. Profile, candidate state/Front and vocabulary
+evidence are rechecked before batches; read-back determines per-card outcomes.
+Failures preserve partial results and never retry uncertain writes. Cards are
+not moved. Isolated/synthetic sessions cannot run maintenance. Session results
+can be copied; they are not persisted as a maintenance journal.
 
 The file importer copies idle collections under an exclusive read-only handle
 and refuses nonempty journals. SQLite opens only the private copy, never the
