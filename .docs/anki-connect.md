@@ -97,8 +97,11 @@ separately. There are no automatic request retries.
 | canAddNotes | Validate each candidate with Anki's duplicate protection |
 | addNote | Add one explicitly confirmed note |
 | updateNoteFields | Apply/undo displayed expression/reading corrections, or expand a vocabulary note with missing readings and definitions |
+| addTags | Explicit JLPT maintenance adds only reference N5–N1 memberships to established 日本語 links |
 
-No sync, scheduling or tag-editing actions are called. Existing-note field edits
+No sync or scheduling actions are called. Normal imports do not edit tags.
+The separate [JLPT maintenance command](jlpt-tags.md) uses additive `addTags`,
+with profile, scope, field, and read-back checks. Existing-note field edits
 use the explicit Mappings correction flow or a reviewed vocabulary expansion.
 Checks reduce stale-preview risks; they do not lock Anki against every concurrent
 edit. The app rereads inventory before creation and skips/rejects detected changes.
@@ -153,7 +156,12 @@ Cancel never adds notes. Zero eligible entries produces an exhaustion error.
 
 The fixed Japanese model and 日本語::勉強してる deck are used. Every field starts
 empty. HTML-encoded Front and English glosses are filled; English also receives a
-hidden JMdict attribution/license/entry-ID comment. Tags is an empty array.
+hidden JMdict attribution/license/entry-ID comment. Tags contains the distinct
+N5–N1 memberships of all entries retained in the new note, in N5-to-N1 order.
+This is independent of the display priority (for example, Media's Common / JLPT
+label). Common-only and non-JLPT notes have an empty tags array. Existing-note
+field expansions retain their tags; existing-note backfill is an explicit,
+separate [maintenance command](jlpt-tags.md).
 Media Import reuses this writer with a ranked Completed-media candidate list,
 including entries outside Common/JLPT. Available local-script sentences and source
 titles are HTML-encoded into Sentence/Media when those fields exist. The preview
@@ -186,7 +194,7 @@ restarts. Acknowledged IDs are not automatically released if notes are later del
 
 Reconcile reads live inventory and searches the existing English attribution
 comment for dictionary identity. Legacy ankistats::jmdict::<ID> tags are readable,
-but new notes have no tags. Exactly one result becomes Added; none releases the
+but new notes only receive their JLPT level tags. Exactly one result becomes Added; none releases the
 attempt; multiple results require inspection. This check never creates/deletes
 notes. Removing old tags is supported because older generated notes also have
 attribution comments. Removing both identity sources before reconciliation
@@ -249,7 +257,7 @@ saved before writes and remain available for inspection or guarded reversal.
 
 [NoteCreationChecks.cs](../tests/AnkiStats.Checks/NoteCreationChecks.cs) simulates
 selection, spillover, exhaustion, payloads, profile changes, stale previews,
-pre-write journal failure, lost responses, and tag-free recovery.
+pre-write journal failure, lost responses, and attribution-based recovery independent of tags.
 [AnkiTransportChecks.cs](../tests/AnkiStats.Checks/AnkiTransportChecks.cs) exercises
 wire framing against a temporary loopback HTTP listener and checks HTTP rejection
 diagnostics. These checks do not add real notes.

@@ -26,6 +26,11 @@ if (args is ["--apply-mapping-review", var applyRoot, var reviewPlan, var review
 {
     await MappingMaintenance.Apply(applyRoot, reviewPlan, reviewReceipts); return;
 }
+if (args.Length is 3 or 4 && args[0] == "--jlpt-tags")
+{
+    if (args.Length == 4 && args[3] != "--apply") throw new ArgumentException("The only write option is --apply.");
+    await JlptTagMaintenance.Run(args[1], args[2], args.Length == 4); return;
+}
 if (args.Length is 4 or 5 && args[0] == "--consolidate-vocabulary")
 {
     if (args.Length == 5 && args[4] != "--apply") throw new ArgumentException("The only write option is --apply.");
@@ -188,6 +193,7 @@ try
     CoverageMatchingChecks.Run(Check, sandbox);
     DefinitionChecks.Run(Check);
     NoteCreationChecks.Run(Check, sandbox);
+    JlptTagChecks.Run(Check);
     AnkiTransportChecks.Run(Check);
     Check(TextNormalizer.Clean("<b>報いる</b>") == "報いる", "markup extraction");
     Check(TextNormalizer.Clean("<ruby>漢字<rt>かんじ</rt></ruby>") == "漢字", "ruby extraction");
