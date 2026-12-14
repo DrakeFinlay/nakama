@@ -4,6 +4,7 @@ This guide describes live importing and the new-note workflow. [The user's guide
 explains the controls. AnkiConnect is used when the running Anki holds an exclusive
 database lock, for note creation, and for explicitly confirmed expression/reading
 corrections. Closed-file imports and cached analysis work without it.
+The separate [ANKI functions page](anki-functions.md) runs explicit deck maintenance.
 
 ## Live importing
 
@@ -96,13 +97,16 @@ separately. There are no automatic request retries.
 | notesInfo, batches of 500 | Read current model names, fields, and tags |
 | canAddNotes | Validate each candidate with Anki's duplicate protection |
 | addNote | Add one explicitly confirmed note |
+| unsuspend | Explicit Check unused Kanji action; batches of at most 200 matching suspended cards in the exact 漢字::Unused deck, followed by cardsInfo read-back |
 | updateNoteFields | Apply/undo displayed expression/reading corrections, or expand a vocabulary note with missing readings and definitions |
 | addTags | Explicit JLPT maintenance adds only reference N5–N1 memberships to established 日本語 links |
 
-No sync or scheduling actions are called. Normal imports do not edit tags.
-The separate [JLPT maintenance command](jlpt-tags.md) uses additive `addTags`,
-with profile, scope, field, and read-back checks. Existing-note field edits
-use the explicit Mappings correction flow or a reviewed vocabulary expansion.
+Normal imports leave tags and scheduling state unchanged. The explicit
+unused-kanji action updates card suspension. See [ANKI functions](anki-functions.md)
+for scope and interrupted-run handling. The separate [JLPT maintenance command](jlpt-tags.md)
+uses additive `addTags` with profile, scope, field, and read-back checks.
+Existing-note field edits use the explicit Mappings correction flow or a reviewed
+vocabulary expansion.
 Checks reduce stale-preview risks; they do not lock Anki against every concurrent
 edit. The app rereads inventory before creation and skips/rejects detected changes.
 

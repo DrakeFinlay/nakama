@@ -184,6 +184,7 @@ try
     MappingChecks.Run(Check, sandbox);
     MappingMaintenanceChecks.Run(Check);
     NoteCorrectionChecks.Run(Check, sandbox);
+    UnusedKanjiChecks.Run(Check, sandbox);
     MediaChecks.Run(Check, sandbox);
     SentenceChecks.Run(Check, sandbox);
     ProfileChecks.Run(Check, sandbox);

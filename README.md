@@ -19,6 +19,10 @@ This project was **vibe coded with Codex**, with human direction and review guid
   `Sentence` fields in 日本語 and its subdecks. An optional local Sudachi scan
   compares the text with existing vocabulary in that deck tree.
   [Sentences guide](.docs/USER-GUIDE.md#explore-anki-sentences)
+- **ANKI functions.** Run deck maintenance from Nakama. **Check unused Kanji**
+  unsuspends kanji in `漢字::Unused` when their Front character appears in a
+  vocabulary Front in `日本語` or its subdecks, and lists results for review.
+  [Maintenance guide](.docs/anki-functions.md)
 - **Media.** Search Jiten vocabulary lists or analyze local text with Sudachi.
   Track Planned, Currently reading, and Completed titles. Compare missing words
   across all or selected Completed titles, or browse the Word list for an
@@ -250,7 +254,7 @@ attribution identity used for recovery. Legacy tags are still recognized if reta
 
 ## Data safety
 
-The file importer copies an idle collection under an exclusive read-only file handle, refusing active journals. SQLite opens only the temporary private copy, never the original collection or its sidecars. The app never bypasses locks, checkpoints, or repairs the source. Unavailable collections and unsupported schemas produce a recovery message. Refresh, analysis, exports, and local mapping links do not change Anki records. The explicit Create/Update action adds notes or expands existing vocabulary readings and definitions through AnkiConnect. The [Mappings popup](.docs/mappings.md#correcting-typos-in-existing-anki-notes) can also update an existing note's displayed expression/reading when its correction checkbox is enabled, with guarded Undo and read-back verification. It preserves your meaning and other fields. The app never writes the source database, sends scheduling changes, or runs card HTML or JavaScript. Anki changes can sync normally through Anki.
+The file importer copies an idle collection under an exclusive read-only file handle, refusing active journals. SQLite opens only the temporary private copy, never the original collection or its sidecars. The app never bypasses locks, checkpoints, or repairs the source. Unavailable collections and unsupported schemas produce a recovery message. Refresh, analysis, exports, and local mapping links do not change Anki records. The explicit Create/Update action adds notes or expands existing vocabulary readings and definitions through AnkiConnect. The [Mappings popup](.docs/mappings.md#correcting-typos-in-existing-anki-notes) can also update an existing note's displayed expression/reading when its correction checkbox is enabled, with guarded Undo and read-back verification. It preserves your meaning and other fields. **ANKI functions → Check unused Kanji** explicitly unsuspends matching cards through AnkiConnect while keeping their decks and review history. The app never writes the source database directly or runs card HTML or JavaScript. Anki changes can sync normally through Anki.
 
 When Anki holds the collection or has an active journal, the shared reader imports through local AnkiConnect instead. It checks the running profile, preserves filtered cards' home decks, and rejects detected changes during the read. A first live read builds a baseline, which Fast Refresh uses on later runs. These batched API reads are not one database transaction. AnkiConnect cannot report orphaned reviews whose cards were deleted. Live imports label that count unavailable. Isolated/synthetic sessions never fall back to the user's running Anki.
 

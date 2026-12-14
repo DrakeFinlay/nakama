@@ -26,6 +26,7 @@ create new notes for missing vocabulary.
 | Sentences | Card and character totals, a random Japanese sentence, and an optional scan for missing words in 日本語 and its subdecks |
 | Word Coverage | Overall JMdict and Common/JLPT coverage, cumulative unions, clipboard table copy, Markdown reports, match corrections, and conservative stem families |
 | Mappings | Review uncertain Anki and media forms, confirm grammar links, manage aliases and cleanup, and apply guarded expression/reading corrections to Anki |
+| ANKI functions | Explicit live maintenance buttons; unused-kanji Front matching against all mapped vocabulary in 日本語 and descendants, verified unsuspension in the exact 漢字::Unused deck, and copyable results/search |
 | Note creation | Previewed batches from missing reference entries, Completed media pools, or selected words from a title on any shelf; fixed study deck, live duplicate checks, JLPT-tagged new notes, interrupted-attempt recovery through AnkiConnect |
 
 | Reviews | Daily/weekly answer volume, Again rates and recorded response times by time bucket, card rankings |
@@ -71,7 +72,7 @@ previous selection rules are retained. Settings changes take effect with a
 successful import, and a failed refresh retains the previous cache's scope.
 
 Navigation contains Overview, Vocabulary, Word Coverage, Sentences, Media,
-Mappings, Reviews, Insights, Calendar, Time Analysis, Learning Patterns, and
+Mappings, ANKI functions, Reviews, Insights, Calendar, Time Analysis, Learning Patterns, and
 Settings. Overview links to details and displays a review-rhythm chart for
 each enabled deck profile. The
 header and Calendar profile selectors stay synchronized. Daily discovery history
@@ -367,6 +368,16 @@ The larger insight library and frequency-backed rarity findings remain roadmap
 items rather than completed features.
 
 ## 7. Import safety, persistence, and networking
+
+[ANKI functions](anki-functions.md) is a separate explicit write path through
+AnkiConnect. It reads only Front for matching, includes every vocabulary state
+throughout 日本語 regardless of analysis deck-profile scope, and unsuspends only
+matching suspended cards physically in the exact 漢字::Unused deck. Vocabulary
+types come from saved mappings. Profile, candidate state/Front and vocabulary
+evidence are rechecked before batches; read-back determines per-card outcomes.
+Failures preserve partial results and never retry uncertain writes. Cards are
+not moved. Isolated/synthetic sessions cannot run maintenance. Session results
+can be copied; they are not persisted as a maintenance journal.
 
 The file importer copies idle collections under an exclusive read-only handle
 and refuses nonempty journals. SQLite opens only the private copy, never the
