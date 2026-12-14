@@ -220,6 +220,7 @@ internal static class NoteCreationChecks
         var preferred = CoverageReferenceStore.Build(raw, []);
         check(preferred.Metadata.FormSelectionVersion == 1 && preferred.Entries[0].StudyForm == new CardStudyForm("ありがとう", "ありがとう"), "reference builder preserves usually-kana spelling preference");
         check(preferred.Entries[1].StudyForm == new CardStudyForm("食べる", "たべる"), "reference builder chooses common written form with compatible reading");
+        await VocabularyTypeChecks.Run(check, sandbox);
         await ConsolidationChecks.Run(check, sandbox);
     }
 }

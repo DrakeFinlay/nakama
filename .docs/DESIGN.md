@@ -24,7 +24,7 @@ create new notes for missing vocabulary.
 | Deck profiles | Named selections, Japanese/Kanji/combined presets when available, shared mappings and time zone, synchronized active-profile selectors |
 | Vocabulary | Distinct expression/reading inventory, search, sorting, supporting note/card IDs, CSV export |
 | Sentences | Card and character totals, a random Japanese sentence, and an optional scan for missing words in 日本語 and its subdecks |
-| Word Coverage | Overall JMdict and Common/JLPT coverage, cumulative unions, clipboard table copy, Markdown reports, match corrections, and conservative stem families |
+| Word Coverage | Overall JMdict and Common/JLPT coverage, loanword and onomatopoeia coverage, cumulative unions, clipboard table copy, Markdown reports, match corrections, and conservative stem families |
 | Mappings | Review uncertain Anki and media forms, confirm grammar links, manage aliases and cleanup, and apply guarded expression/reading corrections to Anki |
 | Note creation | Previewed batches from missing reference entries, Completed media pools, or selected words from a title on any shelf; fixed study deck, live duplicate checks, tag-free notes, interrupted-attempt recovery through AnkiConnect |
 
@@ -140,12 +140,17 @@ Each Common/N5–N1 denominator counts unique available linked dictionary entrie
 Study eligibility excludes interjections (including greetings), onomatopoeia,
 entries with any usually-kana sense (even with common kanji), and
 curated JMdict entry 1586730 from Common/JLPT numerators, denominators, reports,
-and Word Coverage generation. All entries and overall database totals retain them.
+and the default Word Coverage batch. All entries and overall database totals retain them.
 See [eligibility and legacy reference support](dictionary-and-coverage.md).
 An entry may have multiple memberships. Cumulative rows use unions: Through N3
 means N5 ∪ N4 ∪ N3. Unlinked JLPT rows are disclosed and excluded rather than
 assigned guessed identities. Reinstall reuses pinned snapshots; newer pins
 require an app update. Failed downloads preserve the previous reference.
+
+Vocabulary-type coverage uses those same confirmed database IDs against raw
+JMdict common flags and full-dictionary category totals. The dedicated common
+loanword batch uses that category and the live creation checks. See
+[classification and batch rules](dictionary-and-coverage.md#vocabulary-types).
 
 ### Matching and correction
 

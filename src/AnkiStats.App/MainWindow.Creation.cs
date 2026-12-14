@@ -23,6 +23,7 @@ public partial class MainWindow
         {
             ValidateCreationSession();
             if (!int.TryParse(NewWordCount.Text, out var count) || count <= 0) throw new InvalidOperationException("Enter a positive whole number of words, for example 10.");
+            var loanwordsOnly = CommonLoanwordsOnly.IsChecked == true;
             using var client = new AnkiConnectClient(AnkiApiKey.Password);
             var imported = importedData!; var selected = data!; var selectedCoverage = coverage!; var chosenSettings = settings!;
             var model = imported.Metadata.NoteTypes.Find(t => t.Name == "Japanese") ?? throw new InvalidOperationException("The imported profile has no Japanese note type.");
@@ -38,9 +39,15 @@ public partial class MainWindow
             }
             var journal = await Task.Run(() => store.LoadCoverageDecisions<CreationAttempt>(imported.CollectionKey, "creation"));
             SaveGeneratedMatches(imported.CollectionKey, journal);
-            var plan = await Task.Run(() => NoteCreation.Prepare(client, selectedCoverage, imported, chosenSettings, count, journal, progress,
-                matchingDecisions: store.LoadCoverageDecisions<MatchDecision>(imported.CollectionKey, "matches")));
-            CreationStatus.Text = $"Prepared {plan.Notes.Count:N0} of {count:N0} requested words. Review additions and existing-note updates.";
+            var plan = await Task.Run(() =>
+            {
+                var decisions = store.LoadCoverageDecisions<MatchDecision>(imported.CollectionKey, "matches");
+                return loanwordsOnly
+                    ? NoteCreation.PrepareCommonLoanwords(client, selectedCoverage, imported, chosenSettings, count, journal, progress, matchingDecisions: decisions)
+                    : NoteCreation.Prepare(client, selectedCoverage, imported, chosenSettings, count, journal, progress, matchingDecisions: decisions);
+            });
+            CreationStatus.Text = $"Prepared {plan.Notes.Count:N0} of {count:N0} requested words. "
+                + (loanwordsOnly ? "Review new common loanwords." : "Review additions and existing-note updates.");
             await ReviewNewNotes(client, plan, selectedCoverage, imported, chosenSettings, journal);
         }
         catch (Exception error) { CreationStatus.Text = error.Message; SetStatus(error.Message, true); }
@@ -50,11 +57,12 @@ public partial class MainWindow
     {
         var previewNotes = new ObservableCollection<NewVocabularyNote>(plan.Notes);
         var mediaBatch = plan.Notes.Any(n => n.Media.Length > 0 || n.Tier is "Other" or "Common / JLPT");
+        var loanwordBatch = plan.Notes.Count > 0 && plan.Notes.All(n => n.Tier == "Common loanword");
         var window = new Window { Owner = this, Title = "Preview Anki vocabulary changes", Width = mediaBatch ? 1200 : 1050, Height = 700, MinWidth = 700, MinHeight = 500, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var layout = new DockPanel { Margin = new Thickness(20) }; window.Content = layout;
-        string HeaderText() => $"{previewNotes.Count:N0} / {plan.Requested:N0} requested words · profile {plan.Profile}\nNew-note destination: {NoteCreation.Destination} · Japanese note type. Updates keep their current decks.\n"
-            + "Identical written words share one note, with definitions under each reading. Existing notes retain their definitions and review history.\n"
-            + (mediaBatch ? $"Source titles use the Media field when available. Sentence is populated only where shown below: {previewNotes.Count(n => n.Sentence.Length > 0):N0} with a source sentence, {previewNotes.Count(n => n.Sentence.Length == 0):N0} blank. Other fields remain blank.\n"
+        string HeaderText() => $"{previewNotes.Count:N0} / {plan.Requested:N0} requested {(loanwordBatch ? "common loanwords" : "words")} · profile {plan.Profile}\nNew-note destination: {NoteCreation.Destination} · Japanese note type.\n"
+            + (loanwordBatch ? "New notes fill Front and English.\n" : "Updates keep their current decks. Identical written words share one note, with definitions under each reading. Existing notes retain their definitions and review history.\n")
+            + (loanwordBatch ? "" : mediaBatch ? $"Source titles use the Media field when available. Sentence is populated only where shown below: {previewNotes.Count(n => n.Sentence.Length > 0):N0} with a source sentence, {previewNotes.Count(n => n.Sentence.Length == 0):N0} blank. Other fields remain blank.\n"
                 : "New notes leave other fields blank. Updates preserve existing fields.\n")
             + (plan.Notes.Count < plan.Requested ? "Only this many eligible words remain after duplicate and possible-match checks.\n" : "")
             + (plan.Pending > 0 ? $"{plan.Pending:N0} pending attempts are excluded; use Check pending additions to reconcile them.\n" : "")
@@ -72,7 +80,7 @@ public partial class MainWindow
         var footer = new StackPanel { Margin = new Thickness(0, 12, 0, 0) }; DockPanel.SetDock(footer, Dock.Bottom); layout.Children.Add(footer);
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) }; footer.Children.Add(status);
         var buttons = new WrapPanel(); footer.Children.Add(buttons);
-        string ApplyLabel() => $"Create {previewNotes.Count(n => n.Update is null):N0} · Update {previewNotes.Count(n => n.Update is not null):N0}";
+        string ApplyLabel() => loanwordBatch ? $"Create {previewNotes.Count:N0}" : $"Create {previewNotes.Count(n => n.Update is null):N0} · Update {previewNotes.Count(n => n.Update is not null):N0}";
         var create = new Button { Content = ApplyLabel() }; buttons.Children.Add(create);
         var remove = new Button { Content = "Remove selected", IsEnabled = false }; buttons.Children.Add(remove);
         var cancel = new Button { Content = "Cancel" }; buttons.Children.Add(cancel);

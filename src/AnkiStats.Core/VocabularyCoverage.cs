@@ -9,7 +9,7 @@ public sealed record CardStudyForm(string Written, string Reading);
 public sealed record DictionarySense(List<string> Glosses, List<string> Spellings, List<string> Readings);
 public sealed record DictionaryEntry(string Id, List<string> Spellings, List<DictionaryReading> Readings,
     string Meaning, bool Common, List<string> Levels, CardStudyForm? StudyForm = null, string? StudyExclusion = null,
-    List<DictionarySense>? Senses = null)
+    List<DictionarySense>? Senses = null, VocabularyCategory Categories = VocabularyCategory.None)
 {
     // The pinned ID index also upgrades installed bundles that predate retained sense tags.
     [System.Text.Json.Serialization.JsonIgnore]
@@ -19,7 +19,7 @@ public sealed record DictionaryEntry(string Id, List<string> Spellings, List<Dic
 }
 public sealed record ReferenceMetadata(string DictionaryVersion, string DictionaryDate, string JlptVersion,
     int UnlinkedJlptItems, string Attribution, string Rules = "JMdict entry coverage; common = news1/ichi1/spec1/spec2/gai1; OpenJLPT corrected memberships; family rules v1", int FormSelectionVersion = 0,
-    int SenseVersion = 0);
+    int SenseVersion = 0, int VocabularyCategoryVersion = 0);
 public sealed record CoverageReference(ReferenceMetadata Metadata, List<DictionaryEntry> Entries);
 public sealed record MatchDecision(long NoteId, string Fingerprint, string? EntryId, bool Exclude = false, List<string>? AdditionalEntryIds = null, string Origin = "Manual")
 {

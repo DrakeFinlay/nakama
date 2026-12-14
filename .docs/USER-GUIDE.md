@@ -87,7 +87,7 @@ previewing and saving a refreshed import.
 | --- | --- |
 | Overview | Vocabulary inventory, total answers, ordinary-review Again rate, recorded hours, coverage summary, daily discovery, and review-rhythm charts |
 | Vocabulary | Search/sort entries, inspect supporting note/card IDs by double-clicking, inspect skipped expressions, and export the current table |
-| Word Coverage | Overall JMdict and Common/JLPT coverage, table copy, missing-word reports, match review, stem families, and new vocabulary notes |
+| Word Coverage | Overall JMdict, Common/JLPT and vocabulary-type coverage, table copy, missing-word reports, match review, stem families, and new vocabulary notes |
 | Sentences | Card and character totals, a random sentence, and an optional scan for missing words |
 | Media | Title shelves, Jiten search, local text analysis, and mining by individual title or selected Completed titles. [Media guide](media.md) |
 | Mappings | Review uncertain Anki/media matches, confirm grammar links, configure label aliases, and manage manual cleanup; see [Mappings guide](mappings.md) |
@@ -141,7 +141,7 @@ The acceptable learning-word dataset excludes all dictionary interjections
 and JMdict 1586730, the 粗／荒／アラ entry
 for fish remains, flaws, and chaff. These entries do not contribute to Common/JLPT
 table numerators, denominators, cumulative rows, missing-word reports, or automatic
-Word Coverage generation. Usually-kana entries are excluded even if a kanji form
+default Word Coverage generation. Usually-kana entries are excluded even if a kanji form
 is marked common. Kana spelling alone and word length are not exclusion tests.
 Excluded entries remain in **All entries**, overall database totals, and matching
 for existing notes. Older installed references receive this policy automatically;
@@ -155,6 +155,32 @@ size. Duplicate notes/cards and alternative spellings do not multiply entries;
 unresolved possible matches do not count as confirmed. Overview repeats this
 overall count. These totals reuse existing matching results, with no extra Anki
 queries or matching pass. They update with ordinary refresh and profile changes.
+
+### Track loanwords and onomatopoeia
+
+Open **Word Coverage → Vocabulary types**. **Common in Anki** shows the number and
+percentage of each category’s common words you have. **All in Anki** includes
+uncommon entries too. Both count distinct confirmed dictionary matches in the
+active deck profile, including suspended cards. **Share of JMdict** shows the
+category as a percentage of the installed English dictionary’s entries. It
+measures dictionary entries rather than how often words occur in Japanese. Here,
+Common uses JMdict’s common flag before the general study-list filters.
+
+Select **Browse vocabulary types** to switch categories, choose common or all
+entries, and filter by Anki status. Unresolved possible matches are marked in
+the list. The loanword classification includes katakana coinages like
+サラリーマン and skips mixed forms like 消しゴム. Where the dictionary has no
+origin, the app uses spelling and tags to estimate the category. If the section
+asks you to update, select **Download / reinstall reference data** once.
+
+To add common loanwords, open Anki and go to **Word Coverage → Add missing words
+to Anki**. Enter the number you want, check **Common loanwords only**, and select
+**Preview new notes**. Review the randomly selected notes and remove any you want
+to skip. Select **Create** to add the remaining notes to `日本語::勉強してる`.
+The batch checks the live collection, skips confirmed duplicates and possible
+matches, and can return fewer notes if the pool is small. Existing notes are left
+as they are. The general study-list filters do not remove usually-katakana
+loanwords from this dedicated batch.
 
 Choose **Copy coverage table**, then paste into Google Docs or Sheets. The copy
 includes the column headings and every reference-list row in the table's current

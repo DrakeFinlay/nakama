@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using AnkiStats.Core;
 using Microsoft.Win32;
@@ -30,6 +31,7 @@ public partial class MainWindow
             {
                 coverage = null;
                 CoverageGrid.ItemsSource = CoverageMatchGrid.ItemsSource = CoverageFamilyGrid.ItemsSource = null;
+                UpdateVocabularyTypes();
                 CoverageOverview.Text = "Reference data is not installed. Open Word Coverage to download it once.";
                 return;
             }
@@ -56,19 +58,81 @@ public partial class MainWindow
                 + "Overlapping entries count once in Combined; Known and Familiar can overlap.\n"
                 + $"Mapped vocabulary/grammar in database: {databaseCards:N0} cards / {vocabularyNotes.Count:N0} notes, including unresolved and Suspended-deck items. Grammar contributes only through confirmed links. Coverage below counts dictionary entries.\n"
                 + $"JMdict {coverage.Reference.Metadata.DictionaryDate} · OpenJLPT corrected lists · {coverage.Reference.Metadata.UnlinkedJlptItems:N0} unlinked source rows excluded. "
-                + "All entries uses the entire installed English JMdict snapshot; spelling/reading variants count once per entry. Common/JLPT totals and generation exclude interjections, onomatopoeia, usually-kana words, and curated low-value entries. Through N3 is the N5/N4/N3 union. Exact live Jisho parity is not claimed.";
+                + "All entries uses the entire installed English JMdict snapshot; spelling/reading variants count once per entry. Common/JLPT totals and the default batch exclude interjections, onomatopoeia, usually-kana words, and curated low-value entries. Through N3 is the N5/N4/N3 union. Exact live Jisho parity is not claimed.";
             CoverageFamilySummary.Text = $"{coverage.Families.Count:N0} families across {coverage.Combined.Count:N0} confirmed known/familiar entries; {coverage.Families.Count(f => f.Entries.Count > 1):N0} groups contain multiple entries. "
                 + $"{coverage.Unresolved:N0} notes have unresolved readings/matches; only their confirmed portions count. Family counts are partial while matches or relationships remain unresolved.";
             CoverageFamilyGrid.ItemsSource = coverage.Families.OrderByDescending(f => f.Entries.Count).ThenBy(f => f.Key).ToList();
+            UpdateVocabularyTypes();
             ApplyCoverageFilter();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException)
         {
             coverage = null;
             CoverageGrid.ItemsSource = CoverageMatchGrid.ItemsSource = CoverageFamilyGrid.ItemsSource = null;
+            UpdateVocabularyTypes();
             CoverageOverview.Text = "Vocabulary coverage is unavailable; see Word Coverage for recovery.";
             CoverageMatchSummary.Text = CoverageFamilySummary.Text = "Coverage unavailable until the reference data or saved decisions can be read.";
             CoverageStatus.Text = "Reference data or matching decisions could not be loaded. " + e.Message + " Reinstall the reference data if it is damaged.";
+        }
+    }
+
+    private void UpdateVocabularyTypes()
+    {
+        var counts = coverage is null ? [] : VocabularyTypes.Count(coverage);
+        VocabularyTypeGrid.ItemsSource = counts;
+        if (counts.Count == 0) CommonLoanwordsOnly.IsChecked = false;
+        VocabularyTypeStatus.Text = coverage is null ? "Install reference data and refresh your collection to see vocabulary types."
+            : counts.Count == 0 ? "Select Download / reinstall reference data to enable vocabulary type coverage and common loanword batches."
+            : "Confirmed entries in the active deck profile, including suspended cards. Common uses JMdict’s common flag. Loanwords are estimated from origin and spelling.";
+    }
+
+    private void BrowseVocabularyTypes(object sender, RoutedEventArgs e)
+    {
+        if (coverage is not { } current || !VocabularyTypes.Available(current.Reference)) return;
+        var possible = current.Matches.SelectMany(m => m.ReviewEntryIds).ToHashSet();
+        var window = new Window { Owner = this, Title = "Browse vocabulary types", Width = 860, Height = 600, MinWidth = 620,
+            MinHeight = 340, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var layout = new DockPanel { Margin = new Thickness(20) }; window.Content = layout;
+        var filters = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
+        DockPanel.SetDock(filters, Dock.Top); layout.Children.Add(filters);
+        var category = AddFilter("Vocabulary type", "Loanwords", "Onomatopoeia");
+        var scope = AddFilter("Dictionary scope", "Common entries", "All entries");
+        var status = AddFilter("Anki status", "All statuses", "In Anki", "No confirmed match");
+        var summary = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) };
+        DockPanel.SetDock(summary, Dock.Top); layout.Children.Add(summary);
+        var grid = new DataGrid { IsReadOnly = true, AutoGenerateColumns = false, CanUserAddRows = false };
+        grid.Columns.Add(new DataGridTextColumn { Header = "Word", Binding = new Binding("Word"), Width = 145 });
+        var glossStyle = new Style(typeof(TextBlock));
+        glossStyle.Setters.Add(new Setter(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis));
+        glossStyle.Setters.Add(new Setter(ToolTipService.ToolTipProperty, new Binding("Meaning")));
+        grid.Columns.Add(new DataGridTextColumn { Header = "English", Binding = new Binding("Meaning"), Width = new(1, DataGridLengthUnitType.Star), ElementStyle = glossStyle });
+        grid.Columns.Add(new DataGridTextColumn { Header = "Anki status", Binding = new Binding("Status"), Width = 140 });
+        grid.Columns.Add(new DataGridTextColumn { Header = "JMdict ID", Binding = new Binding("Id"), Width = 105 });
+        layout.Children.Add(grid);
+        category.SelectionChanged += (_, _) => Filter(); scope.SelectionChanged += (_, _) => Filter(); status.SelectionChanged += (_, _) => Filter();
+        Filter();
+        window.ShowDialog();
+
+        ComboBox AddFilter(string label, params string[] options)
+        {
+            var filter = new ComboBox { ItemsSource = options, SelectedIndex = 0, Margin = new Thickness(0, 0, 10, 0) };
+            System.Windows.Automation.AutomationProperties.SetName(filter, label);
+            filters.Children.Add(filter);
+            return filter;
+        }
+
+        void Filter()
+        {
+            var type = category.SelectedIndex == 0 ? VocabularyCategory.Loanword : VocabularyCategory.Onomatopoeia;
+            var rows = current.Reference.Entries.Where(entry => entry.Categories.HasFlag(type) && (scope.SelectedIndex != 0 || entry.Common))
+                .Select(entry => new { Entry = entry, InAnki = current.Database.Contains(entry.Id) })
+                .Where(row => status.SelectedIndex == 0 || row.InAnki == (status.SelectedIndex == 1))
+                .Select(row => new { row.Entry.Id, row.Entry.Meaning,
+                    Word = row.Entry.StudyForm?.Written ?? row.Entry.Spellings.FirstOrDefault() ?? row.Entry.Readings[0].Text,
+                    Status = row.InAnki ? "In Anki" : possible.Contains(row.Entry.Id) ? "Possible match" : "Missing" })
+                .OrderBy(row => row.Word, StringComparer.Ordinal).ToList();
+            grid.ItemsSource = rows;
+            summary.Text = $"{rows.Count:N0} {(rows.Count == 1 ? "entry" : "entries")} · {current.Scope}";
         }
     }
 
@@ -94,6 +158,7 @@ public partial class MainWindow
             + VocabularyMatcher.MatchingRules + "\n\n"
             + VocabularyMatcher.DefinitionRules + "\n\n"
             + CoverageStudyEligibility.Rules + "\n\n"
+            + "Vocabulary types: Common uses the dictionary’s common flag before study-list filters. Onomatopoeia includes JMdict’s mimetic tag. Loanword counts use katakana preferred forms and recorded foreign origins, including Japanese coinages. When origins are missing, spelling and sense tags provide an estimate. Share of JMdict uses the installed snapshot’s entry count.\n\n"
             + "Known: cards in 日本語::永遠 and descendants. Familiar: 日本語::勉強してる and descendants. Suspended-deck cards cannot establish either category. "
             + "Other imported vocabulary, including Suspended, is database-only. These categories use deck placement, not Anki queue state or inferred mastery. "
             + "All metrics use the active profile's imported selection, not excluded decks or the entire source collection.\n\n"
