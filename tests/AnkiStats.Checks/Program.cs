@@ -201,6 +201,7 @@ try
     DefinitionChecks.Run(Check);
     NoteCreationChecks.Run(Check, sandbox);
     CommonTagChecks.Run(Check);
+    MaintenanceChecks.Run(Check, sandbox);
     JlptTagChecks.Run(Check);
     AnkiTransportChecks.Run(Check);
     Check(TextNormalizer.Clean("<b>報いる</b>") == "報いる", "markup extraction");

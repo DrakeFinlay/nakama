@@ -32,6 +32,12 @@ still receive their reference level tags.
 
 ## Backfill existing notes (maintenance)
 
+For routine manual additions, use **ANKI functions → Apply missing Common / JLPT
+tags**. It skips notes already carrying any Common or N1–N5 tag and remembers
+unchanged unclassified notes; see the [maintenance guide](anki-functions.md).
+Use the command below when you explicitly want to backfill additional JLPT
+memberships on notes that already carry a classification tag.
+
 This is an explicit maintenance command, separate from normal imports and
 refreshes. Keep Anki open on the profile configured in Nakama with AnkiConnect
 enabled. Refresh Nakama first if fields or mappings have changed. Run from the

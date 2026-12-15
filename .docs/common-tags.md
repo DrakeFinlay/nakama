@@ -19,7 +19,11 @@ Tags belong to notes, so every card belonging to a tagged note shares Common,
 including any sibling cards outside 日本語. Existing tags remain. The script
 does not change fields, decks, suspension, schedules, or review history, remove
 tags, or automatically tag future notes. An existing Common tag is left in place
-even if the note no longer matches. A combined tagging button is future work.
+even if the note no longer matches. For everyday incremental tagging, use
+**ANKI functions → Apply missing Common / JLPT tags**; see the
+[maintenance guide](anki-functions.md#apply-missing-common--jlpt-tags). That button
+trusts any existing Common/N1–N5 tag and remembers stable unclassified checks;
+this standalone backfill still checks every matched Common note.
 
 ## Run a preview, then apply
 

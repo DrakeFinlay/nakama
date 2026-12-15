@@ -107,6 +107,7 @@ This library contains the work that does not require a window. Keeping it separa
 | `AnkiConnectClient.cs` | Calls the fixed loopback API, verifies the profile/model/deck, and reads live vocabulary for duplicate checks. |
 | `CommonTags.cs` | Selects the plain Common tag from source dictionary membership, independently of study-list exclusions. |
 | `UnusedKanji.cs` | Runs explicit live Front-only kanji maintenance with scope checks, verified unsuspension, and partial results. The desktop page is in `MainWindow.AnkiFunctions.cs`. |
+| `AnkiMaintenance.cs`, `SuspendedPriority.cs`, `ClassificationMaintenance.cs` | Share guarded live reads and partial results, sort the exact Suspended deck by existing tags, and incrementally classify new/changed untagged notes with persistent app-owned check history. |
 | `NoteCreation.cs` | Selects random missing entries in tier order, builds preferred-form notes, journals explicit writes, and reconciles uncertain attempts without retries. |
 | `VocabularyConsolidation.cs` | Groups identical preferred written words, formats senses by reading, and prepares guarded expansions that preserve existing note content. |
 | `LocalStore.cs` | Stores settings, the gzip-JSON imported cache, daily discovery history, matching/family decisions, and creation journals in app-owned SQLite. Reference bundles remain separate compressed files. |
@@ -145,6 +146,7 @@ This is an executable check runner, rather than a project using a separate unit-
 - `ProfileChecks.cs`, `StreakChecks.cs`, `TimeChecks.cs`, and `LearningChecks.cs` verify named scopes, study-day boundaries, recorded durations, and difficulty evidence. `LearningUiFixture.cs` supports isolated Learning Patterns checks.
 - `NoteCreationChecks.cs` uses an in-memory HTTP handler to verify tier spillover, preferred forms, live duplicates, profile checks, write payloads, and lost-response recovery without opening or modifying real Anki.
 - `CommonTagChecks.cs` verifies source Common membership, suspended descendants, study exclusions, saved links, write guards and lost acknowledgements. `CommonTagMaintenance.cs` supplies the explicit live preview/apply command and private receipts.
+- `MaintenanceChecks.cs` covers exact-deck moves, retained suspension/scheduling, trusted classification tags, persistent incremental checks, mapping/reference invalidation, concurrent changes, batch failures and lost-response recovery with a simulated AnkiConnect service.
 - `ConsolidationChecks.cs` checks grouped identities, restricted senses, guarded updates, content preservation and idempotence. `VocabularyConsolidationAudit.cs` provides an explicit private preview/apply maintenance command for an authorized live collection.
 - `AnkiTransportChecks.cs` exercises HTTP framing against a temporary loopback listener, verifying fixed-length JSON requests and actionable protocol errors without contacting real Anki.
 - `LiveImportChecks.cs` covers live import safety, filtered deck membership, and startup's incremental-only path with simulated AnkiConnect responses.

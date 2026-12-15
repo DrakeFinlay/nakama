@@ -44,6 +44,81 @@ progress, or suspend anything. Unsuspending can make a card available for study
 before you move it. Results remain on the page during this app session; copy them
 before closing the app or starting another run.
 
+## Move Suspended to Low Priority
+
+Click **Move Suspended to Low Priority** to immediately check cards physically
+in the exact **日本語::Suspended** deck. A card stays there when its note has
+the plain **Common**, **N5**, **N4**, **N3**, **N2**, or **N1** tag. Otherwise it
+moves to **日本語::Suspended_Low_Priority**, which Nakama creates if needed.
+Other tags, including leech and nested tags such as Common::Example, do not
+protect a card. Tag names are compared without regard to letter case.
+
+This button uses existing tags only. It does not run the tagging function or
+consult the dictionary first. If you want newly added words classified before
+sorting, click **Apply missing Common / JLPT tags** separately first.
+
+Child decks of 日本語::Suspended, cards physically in filtered decks, and sibling
+cards in other decks are left alone. All card states in the exact source deck
+are checked; a deck named Suspended is separate from Anki's suspension status.
+Moved cards retain their suspension, queue, due value, interval, ease, review
+counts, fields, and note tags. The destination's own deck options apply to future
+study. Moving active cards does not suspend them.
+
+Read the summary and results table after clicking. **Moved** confirms the new
+deck with the checked scheduling values retained; **Kept** means the note already
+had a classification tag. **Copy changed cards / notes search** gives an Anki
+Browse search for the moved cards. Repeating the function leaves cards already
+in Low Priority alone; it does not move anything back automatically.
+
+## Apply missing Common / JLPT tags
+
+1. Install reference data in **Word Coverage** if needed. Confirm the note-type
+   categories and expression/reading/meaning fields in **Settings**, save, and
+   refresh. Resolve uncertain words through **Mappings** when possible.
+2. Keep Anki open on the connected profile and click **Apply missing Common /
+   JLPT tags**. Changes apply immediately; no preview or confirmation is shown.
+3. Read the summary and table. **Tagged** notes received all supported source
+   Common and N1–N5 memberships. **No Common/JLPT** means a confirmed dictionary
+   entry needs neither tag. **Needs review**, **Not mapped**, and **Excluded**
+   explain words that could not receive automatic classification. Confirmed
+   portions of a partial match can still receive tags; its warning is in Details.
+4. Use **Copy results** to retain the report, or **Copy changed cards / notes
+   search** to inspect tagged notes in Anki Browse. Refresh Nakama when finished.
+
+The scope is **日本語 and every subdeck**, including Suspended and Low Priority,
+regardless of the active deck-profile selection or statistical exclusions.
+All card states count. Tags belong to notes, so sibling cards share added tags,
+even if a sibling is in another deck. Existing unrelated tags remain. Fields,
+decks, suspension, schedules, and review history are not edited by this function.
+
+Any one existing plain Common or N1–N5 tag is trusted as complete classification.
+Such notes are skipped before fetching their fields or matching the dictionary,
+even if another membership could be added or their word has since changed.
+For example, a note with N5 alone does not receive an additional Common tag.
+The button does not audit, remove, or repair existing classification tags.
+
+The first run matches only notes without those six tags. Nakama then remembers
+stable checks in its own local analysis data, including noncommon/non-JLPT,
+unresolved, excluded, and unmapped notes. Later runs ask Anki for unclassified
+note IDs and modification times, fetching fields and matching only new or
+changed candidates. This avoids matching the entire collection every time.
+Changes to reference versions or field mappings invalidate remembered checks;
+a changed saved dictionary-link decision invalidates that note's check. Notes
+edited near a scan boundary may be checked once more because Anki timestamps
+have second precision. Losing Nakama's local analysis data also loses this history.
+
+Classification uses confirmed dictionary IDs, including current manual/generated
+links and explicitly approved Grammar links. Ambiguous candidates are not tags.
+Source Common and JLPT memberships include greetings, usually-kana entries,
+onomatopoeia, loanwords and other study-list exclusions. No JLPT membership is
+required for Common. No new Anki bookkeeping tag is added. The standalone
+[Common script](common-tags.md) and [JLPT command](jlpt-tags.md) remain available
+for explicit backfills that do not use this incremental skip policy.
+
+The candidate search uses Anki's [exact-tag regular expression search](https://docs.ankiweb.net/manual/searching#regular-expressions),
+available in Anki 2.1.50 and later, to distinguish plain classification tags
+from child tags.
+
 ## If a run stops
 
 Nakama verifies the running Anki profile, candidate cards, Front fields, and
@@ -58,6 +133,14 @@ confirmed. Use the displayed card or note IDs to inspect uncertain cards in Anki
 (`cid:123` or `nid:123`) before running again. Uncertain writes are never retried
 automatically. Repeating the check leaves already-active cards alone.
 
-The function is blocked in isolated development sessions and for marked synthetic
+The new functions also retain partial results if a batch stops. **Not attempted**
+means no request was sent for that row; **Unverified** needs inspection in Anki.
+**Still in Suspended** means the move read-back found the original state. A lost
+acknowledgement is read back when possible, and the run stops without retrying
+the write. Successful earlier batches remain applied. Use `cid:123` or `nid:123`
+to inspect uncertain rows before repeating a run. Results and copy actions refer
+to the latest function run and remain available only during this app session.
+
+All functions are blocked in isolated development sessions and for marked synthetic
 collections. Ordinary imports remain read-only. Keep your usual Anki backups;
 Nakama's analysis cache is not an Anki backup.

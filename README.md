@@ -22,6 +22,9 @@ This project was **vibe coded with Codex**, with human direction and review guid
 - **ANKI functions.** Run deck maintenance from Nakama. **Check unused Kanji**
   unsuspends kanji in `漢字::Unused` when their Front character appears in a
   vocabulary Front in `日本語` or its subdecks, and lists results for review.
+  **Move Suspended to Low Priority** sorts the exact Suspended deck using existing
+  Common/N1–N5 tags. **Apply missing Common / JLPT tags** classifies new or changed
+  untagged notes and remembers prior checks. Each button applies immediately.
   [Maintenance guide](.docs/anki-functions.md)
 - **Media.** Search Jiten vocabulary lists or analyze local text with Sudachi.
   Track Planned, Currently reading, and Completed titles. Compare missing words
