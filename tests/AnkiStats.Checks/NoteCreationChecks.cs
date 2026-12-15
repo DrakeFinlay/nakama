@@ -38,9 +38,22 @@ internal static class NoteCreationChecks
                     && !Notes.Any(existing => existing.Fields.GetValueOrDefault("Front") == n.GetProperty("fields").GetProperty("Front").GetString())).ToArray(),
                 "addNote" => Add(p.GetProperty("note")),
                 "updateNoteFields" => Update(p.GetProperty("note")),
+                "addTags" => AddTags(p),
                 _ => throw new Exception("Unexpected Anki action: " + action)
             };
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(new { result, error = (string?)null }), Encoding.UTF8, "application/json") };
+        }
+        private object? AddTags(JsonElement parameters)
+        {
+            if (!NoOpUpdate)
+                foreach (var id in parameters.GetProperty("notes").EnumerateArray())
+                {
+                    var note = Notes.Single(n => n.Id == id.GetInt64());
+                    foreach (var tag in parameters.GetProperty("tags").GetString()!.Split(' '))
+                        if (!note.Tags.Contains(tag)) note.Tags.Add(tag);
+                }
+            if (LoseNextWrite) { LoseNextWrite = false; throw new HttpRequestException("Synthetic lost response after tagging"); }
+            return null;
         }
         private object? Update(JsonElement note)
         {
@@ -62,7 +75,8 @@ internal static class NoteCreationChecks
     private static async Task RunAsync(Action<bool, string> check, string sandbox)
     {
         DictionaryEntry Entry(int n, string tier, bool common = true) => new(n.ToString(), ["語" + (char)('一' + n)], [new("ご" + new string('あ', n), ["*"])], "synthetic meaning " + n, common, tier.Length == 0 ? [] : [tier], new("語" + (char)('一' + n), "ご" + new string('あ', n)));
-        var reference = new CoverageReference(new("synthetic", "2026-11-02", "synthetic", 0, "Synthetic reference", FormSelectionVersion: 1),
+        var reference = new CoverageReference(new("synthetic", "2026-11-02", "synthetic", 0, "Synthetic reference",
+            FormSelectionVersion: 1, VocabularyCategoryVersion: VocabularyTypes.CurrentVersion),
             Enumerable.Range(1, 6).Select(n => Entry(n, "N5")).Concat(Enumerable.Range(7, 6).Select(n => Entry(n, "N4")))
                 .Concat(new[] { Entry(13, "N3"), Entry(14, "N2"), Entry(15, "N1"), Entry(16, "") }).ToList());
         var settings = new Settings { ProfileFolder = Path.Combine(sandbox, "Synthetic"), Mappings = [new() { NoteTypeId = 7, Category = "Vocabulary", Expression = 0, Meaning = 1 }] };
@@ -85,8 +99,9 @@ internal static class NoteCreationChecks
         var fields = mock.LastAdded.Value.GetProperty("fields");
         check(fields.GetProperty("Sentence").GetString() == "" && fields.GetProperty("Media").GetString() == "", "sentence and media remain blank");
         check(mock.LastAdded.Value.GetProperty("options").GetProperty("allowDuplicate").GetBoolean() == false, "Anki collection duplicate protection stays enabled");
-        check(mock.Notes.All(n => n.Tags.Count == 0), "generated notes have no Anki tags");
-        check(NoteCreation.RecordedEntries(mock.Notes).SetEquals(result.Added.Select(a => a.EntryId)), "hidden attribution preserves identities on tag-free notes");
+        check(mock.Notes.All(n => n.Tags.SequenceEqual(plan.Notes.Single(p => NoteCreation.RecordedEntries([n]).Contains(p.EntryId)).JlptLevels!)),
+            "generated notes carry actual reference JLPT memberships");
+        check(NoteCreation.RecordedEntries(mock.Notes).SetEquals(result.Added.Select(a => a.EntryId)), "hidden attribution preserves identities independently of JLPT tags");
         check(NoteCreation.RecordedEntries([new(987, "Japanese", [], [NoteCreation.IdentityTag + "123"])]).Contains("123"), "legacy identity tags remain readable");
         check(mock.LastAdded.Value.GetProperty("fields").GetProperty("English").GetString()!.Contains("CC BY-SA 4.0"), "generated definitions retain hidden source attribution");
         check(mock.Actions.All(a => a is "version" or "getActiveProfile" or "modelNamesAndIds" or "deckNames" or "modelFieldNames" or "findNotes" or "notesInfo" or "canAddNotes" or "addNote"), "creation never adjusts daily limits or existing cards");
@@ -106,6 +121,14 @@ internal static class NoteCreationChecks
         check(matcher.Analyze(refreshed, [identity]).Matches.Single().Status == "Stale decision", "editing a generated target requires matching review");
         var overlap = reference with { Entries = [Entry(20, "N5") with { Levels = ["N5", "N4"] }] };
         check(NoteCreation.Candidates(new VocabularyMatcher(overlap).Analyze(imported), new HashSet<string>()).Count() == 1, "overlapping JLPT and common memberships count once");
+        var overlapPlan = await NoteCreation.Prepare(client, new VocabularyMatcher(overlap).Analyze(imported), imported, settings, 1, []);
+        check(overlapPlan.Notes.Single().Tier == "N5" && overlapPlan.Notes.Single().JlptLevels!.SequenceEqual(["N5", "N4"]),
+            "batch priority does not discard other actual JLPT memberships");
+        var overlapResult = await NoteCreation.Create(client, overlapPlan, new VocabularyMatcher(overlap).Analyze(imported), imported, settings, [], _ => { });
+        check(overlapResult.Error is null && mock.Notes.Single(n => n.Id == overlapResult.Added.Single().NoteId).Tags.SequenceEqual(["N5", "N4"]),
+            "actual addNote payload includes every JLPT membership");
+        check(mock.Notes.Single(n => NoteCreation.RecordedEntries([n]).Contains("16")).Tags.Count == 0,
+            "common-only entries receive no invented JLPT or Common tag");
         var badCount = false; try { await NoteCreation.Prepare(client, coverage, imported, settings, 0, []); } catch (ArgumentOutOfRangeException) { badCount = true; }
         check(badCount, "zero count is rejected before selection");
         var wrong = new MockAnki { Profile = "Other" }; using var wrongClient = new AnkiConnectClient(handler: wrong);
@@ -123,7 +146,7 @@ internal static class NoteCreationChecks
         check(next.Notes[0].EntryId != lostPlan.Notes[0].EntryId, "uncertain write cannot be selected again");
         var before = lost.Actions.Count(a => a == "addNote");
         await NoteCreation.Reconcile(lostClient, "Synthetic", 7, lostJournal, _ => { });
-        check(lostJournal.Single().State == "Added" && lost.Actions.Count(a => a == "addNote") == before && lost.Notes.Single().Tags.Count == 0, "pending reconciliation acknowledges tag-free note through hidden attribution without writing");
+        check(lostJournal.Single().State == "Added" && lost.Actions.Count(a => a == "addNote") == before && lost.Notes.Single().Tags.SequenceEqual(["N5"]), "pending reconciliation acknowledges JLPT-tagged note through hidden attribution without writing");
         var changed = new MockAnki(); using var changedClient = new AnkiConnectClient(handler: changed);
         var changedPlan = await NoteCreation.Prepare(changedClient, coverage, imported, settings, 1, []);
         changed.Profile = "Other";
@@ -184,6 +207,8 @@ internal static class NoteCreationChecks
             [MiningRow("1"), MiningRow("17", "本当の文 <引用>。"), MiningRow("17"), MiningRow("2")], 2, []);
         check(mediaPlan.Notes.Select(n => n.EntryId).SequenceEqual(["17", "2"]) && !mediaMock.Actions.Contains("addNote"),
             "media preview accepts uncommon entries in media ranking order, deduplicates and skips live Anki entries without writing");
+        check(mediaPlan.Notes[0].JlptLevels!.Count == 0 && mediaPlan.Notes[1].Tier == "Common / JLPT" && mediaPlan.Notes[1].JlptLevels!.SequenceEqual(["N5"]),
+            "media candidates carry real levels independently of their display priority");
         check(mediaPlan.Notes[0].Meaning == Entry(17, "", false).Meaning && mediaPlan.Notes[0].Sentence == "本当の文 <引用>。" && mediaPlan.Notes[1].Sentence == "",
             "media preparation uses reference definitions and preserves real versus missing sentences");
         var wordListCorpus = new MediaCorpus("selected-title", "Selected VN", 7, "Synthetic", "Local text", "", "Synthetic", "hash", "test", "test",
@@ -198,7 +223,8 @@ internal static class NoteCreationChecks
         var mediaResult = await NoteCreation.Create(mediaClient, mediaPlan, mediaCoverage, imported, settings, mediaJournal, _ => { });
         var mediaNote = mediaMock.Notes.Single(n => n.Id == mediaResult.Added[0].NoteId);
         check(mediaResult.Added.Count == 2 && mediaNote.Fields["Sentence"] == "本当の文 &lt;引用&gt;。" && mediaNote.Fields["Media"] == "Local script" && mediaNote.Tags.Count == 0,
-            "media creation reuses safe writes, HTML-encodes sentences, stores source title and retains tag-free notes");
+            "non-JLPT media creation HTML-encodes sentences and stores source title without invented tags");
+        check(mediaMock.Notes.Single(n => n.Id == mediaResult.Added[1].NoteId).Tags.SequenceEqual(["N5"]), "media addNote payload applies actual JLPT tags");
         var mediaRetry = false;
         try { await NoteCreation.PrepareMedia(mediaClient, mediaCoverage, imported, settings, [MiningRow("17")], 1, mediaJournal); }
         catch (InvalidOperationException) { mediaRetry = true; }
@@ -220,6 +246,7 @@ internal static class NoteCreationChecks
         var preferred = CoverageReferenceStore.Build(raw, []);
         check(preferred.Metadata.FormSelectionVersion == 1 && preferred.Entries[0].StudyForm == new CardStudyForm("ありがとう", "ありがとう"), "reference builder preserves usually-kana spelling preference");
         check(preferred.Entries[1].StudyForm == new CardStudyForm("食べる", "たべる"), "reference builder chooses common written form with compatible reading");
+        await VocabularyTypeChecks.Run(check, sandbox);
         await ConsolidationChecks.Run(check, sandbox);
     }
 }

@@ -17,8 +17,8 @@ profile. No additional dictionary matching pass or Anki access is needed. Export
 for that row include all reference entries that meet the chosen missing-word
 criterion; this potentially large report is generated only when requested.
 
-Common/JLPT rows, their cumulative unions, missing-word reports, and automatic
-Word Coverage note creation share a database-wide study eligibility rule.
+Common/JLPT rows, their cumulative unions, missing-word reports, and the default
+Word Coverage batch share a database-wide study eligibility rule.
 Entries with any JMdict interjection (`int`), onomatopoeia (`on-mim`), or
 usually-written-in-kana (`uk`) sense are
 excluded, including greetings and entries with another non-interjection sense.
@@ -48,6 +48,31 @@ without a download. Regenerate it when changing source pins or the policy with
 (PowerShell 7 or newer).
 The index is derived JMdict data under the attribution and CC BY-SA terms below;
 `CoverageStudyEligibility.Classify` and the generator use the same sense-tag rule.
+
+## Vocabulary types
+
+Vocabulary types uses the full installed reference and the active profile’s
+confirmed **In database** IDs. **Common in Anki** restricts both counts to the
+source common flag, before applying the default Common/JLPT study rules.
+**All in Anki** uses the whole category. **Share of JMdict** divides the whole
+category by the size of the installed English JMdict snapshot.
+
+An entry with any `on-mim` sense counts as onomatopoeia or a mimetic word.
+Loanwords require a katakana preferred form. Recorded foreign sources include
+Japanese coinages made with foreign words. Where origin is absent, the app uses
+entries with only katakana forms, excluding tagged mimetics, interjections, and
+proper names from this spelling rule. These counts are estimates because the
+dictionary does not record every origin and katakana has several uses.
+See [JMdict field definitions](https://www.edrdg.org/jmdict/jmdict_dtd_h.html).
+
+Reference downloads store the derived categories and a classification version.
+Older bundles continue to support the regular coverage and matching views. Select
+**Download / reinstall reference data** to enable the new counts, word browser,
+and loanword batches. Nakama also updates older reference data when you preview a
+batch. **Preview JLPT / Common** skips classified loanwords at every tier. **Preview
+Loanwords** shuffles the selected common or non-common pool of loanwords with
+usable study forms, including usually-kana entries. It uses the existing live
+duplicate checks and journal, and only creates new notes.
 
 ## Source acquisition and storage
 

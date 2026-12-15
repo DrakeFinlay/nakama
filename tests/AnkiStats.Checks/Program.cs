@@ -9,6 +9,34 @@ if (args.FirstOrDefault() == "--common-tags")
     if (args.Length == 4 && args[3] != "--apply") throw new ArgumentException("The only write option is --apply.");
     await CommonTagMaintenance.Run(args[1], args[2], args.Length == 4); return;
 }
+if (args is ["--verify-mapping-review", var verifyRoot, var verifyReceipts])
+{
+    await MappingMaintenance.Verify(verifyRoot, verifyReceipts); return;
+}
+if (args is ["--validate-mapping-review", var validateRoot, var validatePlan])
+{
+    MappingMaintenance.ValidateFile(validateRoot, validatePlan); return;
+}
+if (args.Length >= 4 && args[0] == "--lookup-mapping-review")
+{
+    var lookupMatcher = new VocabularyMatcher(new CoverageReferenceStore(Path.Combine(args[1], "reference")).Load()!);
+    File.WriteAllText(args[2], System.Text.Json.JsonSerializer.Serialize(args.Skip(3).ToDictionary(word => word,
+        word => lookupMatcher.Find(word, "")), new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+    return;
+}
+if (args is ["--export-mapping-review", var reviewRoot, var reviewOutput])
+{
+    MappingMaintenance.Export(reviewRoot, reviewOutput); return;
+}
+if (args is ["--apply-mapping-review", var applyRoot, var reviewPlan, var reviewReceipts])
+{
+    await MappingMaintenance.Apply(applyRoot, reviewPlan, reviewReceipts); return;
+}
+if (args.Length is 3 or 4 && args[0] == "--jlpt-tags")
+{
+    if (args.Length == 4 && args[3] != "--apply") throw new ArgumentException("The only write option is --apply.");
+    await JlptTagMaintenance.Run(args[1], args[2], args.Length == 4); return;
+}
 if (args.Length is 4 or 5 && args[0] == "--consolidate-vocabulary")
 {
     if (args.Length == 5 && args[4] != "--apply") throw new ArgumentException("The only write option is --apply.");
@@ -160,7 +188,9 @@ try
 {
     StreakChecks.Run(Check);
     MappingChecks.Run(Check, sandbox);
+    MappingMaintenanceChecks.Run(Check);
     NoteCorrectionChecks.Run(Check, sandbox);
+    UnusedKanjiChecks.Run(Check, sandbox);
     MediaChecks.Run(Check, sandbox);
     SentenceChecks.Run(Check, sandbox);
     ProfileChecks.Run(Check, sandbox);
@@ -171,6 +201,7 @@ try
     DefinitionChecks.Run(Check);
     NoteCreationChecks.Run(Check, sandbox);
     CommonTagChecks.Run(Check);
+    JlptTagChecks.Run(Check);
     AnkiTransportChecks.Run(Check);
     Check(TextNormalizer.Clean("<b>報いる</b>") == "報いる", "markup extraction");
     Check(TextNormalizer.Clean("<ruby>漢字<rt>かんじ</rt></ruby>") == "漢字", "ruby extraction");

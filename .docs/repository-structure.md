@@ -106,6 +106,7 @@ This library contains the work that does not require a window. Keeping it separa
 | `CoverageReferenceStore.cs` | Downloads checksum-verified reference snapshots, builds a local dictionary index, and atomically replaces compressed reference data independently of personal corrections. |
 | `AnkiConnectClient.cs` | Calls the fixed loopback API, verifies the profile/model/deck, and reads live vocabulary for duplicate checks. |
 | `CommonTags.cs` | Selects the plain Common tag from source dictionary membership, independently of study-list exclusions. |
+| `UnusedKanji.cs` | Runs explicit live Front-only kanji maintenance with scope checks, verified unsuspension, and partial results. The desktop page is in `MainWindow.AnkiFunctions.cs`. |
 | `NoteCreation.cs` | Selects random missing entries in tier order, builds preferred-form notes, journals explicit writes, and reconciles uncertain attempts without retries. |
 | `VocabularyConsolidation.cs` | Groups identical preferred written words, formats senses by reading, and prepares guarded expansions that preserve existing note content. |
 | `LocalStore.cs` | Stores settings, the gzip-JSON imported cache, daily discovery history, matching/family decisions, and creation journals in app-owned SQLite. Reference bundles remain separate compressed files. |
@@ -140,6 +141,7 @@ This is an executable check runner, rather than a project using a separate unit-
 - `CoverageChecks.cs` validates dictionary identities, homographs, furigana, named-deck cohorts, persistent corrections, reference replacement, family rules, and Markdown reports. Its optional audit reads an existing app cache without opening Anki or printing personal text.
 - `CoverageUiFixture.cs` creates a small, marked synthetic collection and reference bundle for isolated coverage UI verification.
 - `CoverageMatchingChecks.cs` and `DefinitionChecks.cs` exercise alternative readings, script preference, bounded reading errors, English evidence, and stale corrections.
+- `MappingMaintenance.cs` exports unresolved Japanese mappings, applies individually reviewed plans with guarded Anki corrections and private receipts, and verifies the result. `MappingMaintenanceChecks.cs` tests its approval and label-preservation guards. See [Mappings](mappings.md#assisted-maintenance-of-unresolved-notes).
 - `ProfileChecks.cs`, `StreakChecks.cs`, `TimeChecks.cs`, and `LearningChecks.cs` verify named scopes, study-day boundaries, recorded durations, and difficulty evidence. `LearningUiFixture.cs` supports isolated Learning Patterns checks.
 - `NoteCreationChecks.cs` uses an in-memory HTTP handler to verify tier spillover, preferred forms, live duplicates, profile checks, write payloads, and lost-response recovery without opening or modifying real Anki.
 - `CommonTagChecks.cs` verifies source Common membership, suspended descendants, study exclusions, saved links, write guards and lost acknowledgements. `CommonTagMaintenance.cs` supplies the explicit live preview/apply command and private receipts.

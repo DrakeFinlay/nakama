@@ -13,6 +13,13 @@ dictionary coverage. Word Coverage adds common-word and corrected OpenJLPT N5–
 statistics, missing-word reports, match corrections, and conservative stem-family
 grouping. Grammar-pattern analysis and media recommendations remain future work.
 
+**ANKI functions** hosts explicitly triggered deck-maintenance actions.
+[UnusedKanji.cs](../src/AnkiStats.Core/UnusedKanji.cs) reads live Front fields,
+matches unused kanji to saved Vocabulary note types across 日本語, verifies
+candidate cards and evidence, unsuspends matches, and reads back their state.
+[MainWindow.AnkiFunctions.cs](../src/AnkiStats.App/MainWindow.AnkiFunctions.cs)
+shows the summary and copyable results/search. See the [usage guide](anki-functions.md).
+
 ## A few Anki terms
 
 | Term | Meaning |
@@ -254,9 +261,11 @@ source, restriction, warning, decision, and denominator flow.
 fixed JLPT/Common order. It uses [AnkiConnectClient.cs](../src/AnkiStats.Core/AnkiConnectClient.cs)
 to check live vocabulary across decks and validate the profile/model/fields.
 Create sends one note at a time after recording a pending attempt. The hidden
-attribution comment retains identity without Anki tags; the app-owned journal
-handles uncertain responses. This path never writes source SQLite or updates
-existing notes. See [AnkiConnect integration](anki-connect.md) for API actions,
+attribution comment retains identity independently of Anki tags. New notes get
+the N5–N1 memberships of all retained dictionary entries; the app-owned journal
+handles uncertain responses. This path never writes source SQLite. Reviewed
+existing-note expansions update fields while preserving existing tags. See
+[AnkiConnect integration](anki-connect.md) for API actions,
 HTTP framing, payloads, and crash recovery.
 
 ### Keeping the window responsive
@@ -338,8 +347,9 @@ with current-field guards, durable receipts and read-back verification; see
 [Mappings](mappings.md). Your meaning and other fields are preserved. The optional Word Coverage
 creation panel adds new notes only after Preview and an explicit Create action.
 It uses AnkiConnect with Anki open, checks the entire live collection for duplicates,
-and always targets Japanese notes in 日本語::勉強してる. It never changes existing
-notes or scheduling settings and never executes HTML or JavaScript from fields.
+and targets Japanese notes in 日本語::勉強してる. It can also expand existing
+vocabulary notes after review. ANKI functions can explicitly unsuspend matching
+cards in 漢字::Unused. These actions never execute HTML or JavaScript from fields.
 It has no telemetry. Reference installation downloads public data; live imports and creation talk
 only to local AnkiConnect; cached analysis works offline. See the [creation instructions](../README.md#create-missing-vocabulary-notes)
 for setup, preferred forms, selection order, and pending-attempt recovery.
