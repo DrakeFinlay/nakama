@@ -26,6 +26,7 @@ create new notes for missing vocabulary.
 | Sentences | Card and character totals, a random Japanese sentence, and an optional scan for missing words in 日本語 and its subdecks |
 | Word Coverage | Overall JMdict and Common/JLPT coverage, cumulative unions, clipboard table copy, Markdown reports, match corrections, and conservative stem families |
 | Mappings | Review uncertain Anki and media forms, confirm grammar links, manage aliases and cleanup, and apply guarded expression/reading corrections to Anki |
+| Common tagging | Explicit preview/apply maintenance script; live 日本語 and descendants, source Common membership including study exclusions, additive note tags and verified receipts |
 | Note creation | Previewed batches from missing reference entries, Completed media pools, or selected words from a title on any shelf; fixed study deck, live duplicate checks, tag-free notes, interrupted-attempt recovery through AnkiConnect |
 
 | Reviews | Daily/weekly answer volume, Again rates and recorded response times by time bucket, card rankings |

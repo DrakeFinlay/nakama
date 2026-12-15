@@ -3,6 +3,12 @@ using AnkiStats.Core;
 using Microsoft.Data.Sqlite;
 
 var checkCount = 0;
+if (args.FirstOrDefault() == "--common-tags")
+{
+    if (args.Length is not (3 or 4)) throw new ArgumentException("Usage: --common-tags <Nakama data directory> <fresh output directory> [--apply]");
+    if (args.Length == 4 && args[3] != "--apply") throw new ArgumentException("The only write option is --apply.");
+    await CommonTagMaintenance.Run(args[1], args[2], args.Length == 4); return;
+}
 if (args.Length is 4 or 5 && args[0] == "--consolidate-vocabulary")
 {
     if (args.Length == 5 && args[4] != "--apply") throw new ArgumentException("The only write option is --apply.");
@@ -164,6 +170,7 @@ try
     CoverageMatchingChecks.Run(Check, sandbox);
     DefinitionChecks.Run(Check);
     NoteCreationChecks.Run(Check, sandbox);
+    CommonTagChecks.Run(Check);
     AnkiTransportChecks.Run(Check);
     Check(TextNormalizer.Clean("<b>報いる</b>") == "報いる", "markup extraction");
     Check(TextNormalizer.Clean("<ruby>漢字<rt>かんじ</rt></ruby>") == "漢字", "ruby extraction");

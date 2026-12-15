@@ -97,8 +97,11 @@ separately. There are no automatic request retries.
 | canAddNotes | Validate each candidate with Anki's duplicate protection |
 | addNote | Add one explicitly confirmed note |
 | updateNoteFields | Apply/undo displayed expression/reading corrections, or expand a vocabulary note with missing readings and definitions |
+| addTags | Explicit Common maintenance only; add Common to confirmed live 日本語 notes and read back the result |
 
-No sync, scheduling or tag-editing actions are called. Existing-note field edits
+No sync or scheduling actions are called. Tag editing is limited to the explicit
+[Common maintenance command](common-tags.md), separate from ordinary imports.
+Existing-note field edits
 use the explicit Mappings correction flow or a reviewed vocabulary expansion.
 Checks reduce stale-preview risks; they do not lock Anki against every concurrent
 edit. The app rereads inventory before creation and skips/rejects detected changes.
