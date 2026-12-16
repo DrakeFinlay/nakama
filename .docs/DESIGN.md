@@ -326,8 +326,12 @@ No data. Differences are descriptive and do not establish causal study advice.
 
 Calendar uses consecutive rated-answer study days with a fixed 4 AM cutoff in the
 selected time zone. A complete empty day breaks a streak; the current day remains
-open until its next cutoff. Historical streak ranges span years and scroll
-horizontally with seven weekday rows. Heat colors use five shades within blue
+open until its next cutoff. Historical streak ranges span years and wrap at
+whole-week boundaries into vertically stacked Sunday–Saturday sections. Available
+width determines the number of weeks per section; resizing reflows the calendar.
+Each section repeats weekday and month labels. One drawing surface shares its
+layout geometry with pointer selection and keyboard scrolling to the selected
+day. Heat colors use five shades within blue
 (1–499), purple (500–999), and gold (1,000+) bands; gold scales to the selected
 streak's maximum. Custom Anki cutoffs are not imported. Reviews and existing daily
 insights retain midnight-based calendar dates.

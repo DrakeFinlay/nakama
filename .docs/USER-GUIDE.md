@@ -95,7 +95,7 @@ previewing and saving a refreshed import.
 | ANKI functions | Run deck maintenance. Check unused Kanji unsuspends matching cards and provides a review summary; see [maintenance guide](anki-functions.md) |
 | Reviews | Daily/weekly volume, time-of-day breakdowns, Again rates, response times, and ordinary-review card rankings |
 | Insights | Explore the supported discoveries and their explanations |
-| Calendar | Select a current/historical streak, inspect daily answer counts, and scroll across years |
+| Calendar | Select a current/historical streak, inspect daily answer counts, and scroll down through wrapped week sections |
 | Time Analysis | Explore recorded study hours, ranges, daily/weekly charts, averages, and weekday/hour breakdowns |
 | Learning Patterns | Inspect difficulty candidates, recovery groups, shared patterns, and Japanese/Kanji cross-deck evidence |
 | Settings | Connect the source, edit mappings, profiles, and time zone, adjust font sizes, and open the app-data folder |
@@ -107,6 +107,16 @@ include all elapsed time spent studying. Small samples are labeled limited data.
 
 Calendar and Time Analysis use a fixed 4 AM study-day boundary. Reviews and daily
 discoveries use midnight-based dates. Custom Anki cutoffs are not imported.
+
+In **Calendar**, choose a **Streak range** to see its daily answers. When the weeks
+fill the available width, the next Sunday starts another Sunday–Saturday section
+below, with its own weekday and month labels. Scroll down for later dates; there
+is no sideways calendar scrollbar. Widen or narrow the window to change how many
+weeks fit in each section. Hover over or click a day to see its date and count.
+With the calendar focused, use arrow keys to select nearby days (left/right move
+one week; up/down move one day), or Home/End to reach the first/last day. Keyboard
+navigation brings the selected day into view across sections.
+
 Learning Patterns findings are connections to inspect, not proof of why a card
 was difficult; cross-deck comparisons use both imported Japanese/Kanji trees even
 when another active selection scopes the card list.

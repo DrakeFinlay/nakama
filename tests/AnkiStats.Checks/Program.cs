@@ -181,6 +181,7 @@ Directory.CreateDirectory(sandbox);
 try
 {
     StreakChecks.Run(Check);
+    StreakCalendarLayoutChecks.Run(Check);
     MappingChecks.Run(Check, sandbox);
     MappingMaintenanceChecks.Run(Check);
     NoteCorrectionChecks.Run(Check, sandbox);

@@ -227,7 +227,6 @@ public partial class MainWindow : Window
         var streak = StreakPicker.SelectedItem as ReviewStreak;
         if (streak is not null) selectedStreaks[ActiveProfileId] = streak.Start;
         CalendarHeatmap.SetStreak(streak);
-        CalendarScroll.ScrollToLeftEnd();
         StreakSummary.Text = streak is null ? "No streak selected" : $"{streak.Length:N0} consecutive days · {streak.Answers:N0} answers\n{streak.Start:MMM d, yyyy} – {streak.End:MMM d, yyyy}";
         if (streak?.IsCurrent == true && streak.End < calendarDate)
             StreakSummary.Text += " · Awaiting today's reviews";

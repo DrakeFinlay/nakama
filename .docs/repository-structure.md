@@ -77,6 +77,7 @@ This project produces the executable. It references the core library and uses Wi
 | `MainWindow.Creation.cs` | Previews missing-word batches, requires explicit creation, journals writes, and reconciles pending additions through local AnkiConnect. |
 | `TimeChart.cs` | Draws recorded minutes by day or week with all-history and six-month average reference lines. |
 | `StreakCalendar.cs` | Draws the streak heatmap on one surface with day selection, hover text, and keyboard navigation. |
+| `StreakCalendarLayout.cs` | Fits whole weeks into stacked Sunday–Saturday sections and shares geometry for drawing, hit testing, and bringing selected days into view. |
 | `ReviewChart.cs` | Draws review-volume bars directly with WPF; groups dates for daily or weekly views. |
 | `app.manifest` | Declares normal user privileges and Windows compatibility. |
 
@@ -140,6 +141,7 @@ This is an executable check runner, rather than a project using a separate unit-
 - `CoverageMatchingChecks.cs` and `DefinitionChecks.cs` exercise alternative readings, script preference, bounded reading errors, English evidence, and stale corrections.
 - `MappingMaintenance.cs` exports unresolved Japanese mappings, applies individually reviewed plans with guarded Anki corrections and private receipts, and verifies the result. `MappingMaintenanceChecks.cs` tests its approval and label-preservation guards. See [Mappings](mappings.md#assisted-maintenance-of-unresolved-notes).
 - `ProfileChecks.cs`, `StreakChecks.cs`, `TimeChecks.cs`, and `LearningChecks.cs` verify named scopes, study-day boundaries, recorded durations, and difficulty evidence. `LearningUiFixture.cs` supports isolated Learning Patterns checks.
+- `StreakCalendarLayoutChecks.cs` verifies responsive calendar wrapping, weekday alignment, and pointer selection across sections and decades of history.
 - `NoteCreationChecks.cs` uses an in-memory HTTP handler to verify tier spillover, preferred forms, live duplicates, profile checks, write payloads, and lost-response recovery without opening or modifying real Anki.
 - `ConsolidationChecks.cs` checks grouped identities, restricted senses, guarded updates, content preservation and idempotence. `VocabularyConsolidationAudit.cs` provides an explicit private preview/apply maintenance command for an authorized live collection.
 - `AnkiTransportChecks.cs` exercises HTTP framing against a temporary loopback listener, verifying fixed-length JSON requests and actionable protocol errors without contacting real Anki.
