@@ -79,13 +79,14 @@ Common and JLPT** (neither membership, not a separate dictionary rarity tag).
 Both contain resolved entries absent from mapped Anki vocabulary across all
 decks, including suspended notes. Possible unresolved Anki matches are excluded
 from automatic creation. The active profile does not narrow this presence check.
-The Common or JLPT pool requires at least **2 total occurrences across the titles
-in scope**, in addition to the app's study-eligibility rules. For example, one
+The Common or JLPT pool requires the saved **Minimum word occurrences** across
+the titles in scope (default **2**), in addition to the app's study-eligibility
+rules. Change it in **Settings → Media preferences**. At the default of 2, one
 use in Fate/stay night and one use in another selected visual novel count as two:
 the word qualifies across that set even though it is ineligible in either title
 alone. A word used twice in just one selected title also qualifies. The explicit
 Uncommon pool remains available separately; it does not include Common/JLPT
-singletons merely because they fail the occurrence rule.
+words below the chosen minimum merely because they fail the occurrence rule.
 
 Import starts with all Completed titles. Open **Titles: All Completed…** to
 check specific titles. To compare a series, search for its name, choose **Select
@@ -167,20 +168,31 @@ occurrences do not override those exclusions.
 
 ## Counting
 
+Open **Settings → Media preferences**, enter a positive whole number in
+**Minimum word occurrences**, and select **Save media preferences**. Use 1 to
+include single-use Common/JLPT words, or 3 or 5 to require more repetition.
+The default is 2. Saving immediately updates title summaries, eligible remaining
+lists, mining percentages, and the Completed Import list using saved counts.
+No restart, Anki refresh, re-download, or text reanalysis is needed. The choice
+persists across launches and applies to the whole media library. Invalid values
+show an error and leave the saved preference and results unchanged.
+This preference does not restrict manual Word list selection or the explicit
+Uncommon pool, and **Minimum titles** remains a separate filter.
+
 All resolved counts deduplicate by JMdict entry ID. Multiple forms, occurrences,
 notes and sibling cards do not multiply an entry. Eligibility is Common ∪ N5 ∪
 N4 ∪ N3 ∪ N2 ∪ N1 using the app's reference classifications, not provider tags,
-subject to the reference study exclusions and at least **2 occurrences in the
-work itself**. Counts sum all resolved forms of the same dictionary entry before
-applying that threshold. Single-use entries stay visible under All resolved
-words and Other words, and do not contribute to eligible totals or % mined.
+subject to the reference study exclusions and the saved minimum occurrences in
+the work itself (default **2**). Counts sum all resolved forms of the same dictionary
+entry before applying that threshold. Entries below the minimum stay visible under
+All resolved words and Other words, and do not contribute to eligible totals or % mined.
 No re-download is needed: comparisons recalculate eligibility from saved counts.
 
 - **In Anki / mined:** confirmed dedicated vocabulary anywhere in the mapped
   collection, independent of title provenance, deck profile or queue state.
 - **Remaining:** eligible entries with neither confirmed presence nor a possible
   unresolved Anki match. Possible matches have a separate Needs review count.
-- **Other:** resolved title entries that fail eligibility, including single-use
+- **Other:** resolved title entries that fail eligibility, including below-minimum
   Common/JLPT words, reference study exclusions, and entries outside both lists,
   including those already present in Anki. This title-level category is broader
   than the Import tab's explicit Uncommon pool.

@@ -98,7 +98,7 @@ previewing and saving a refreshed import.
 | Calendar | Select a current/historical streak, inspect daily answer counts, and scroll across years |
 | Time Analysis | Explore recorded study hours, ranges, daily/weekly charts, averages, and weekday/hour breakdowns |
 | Learning Patterns | Inspect difficulty candidates, recovery groups, shared patterns, and Japanese/Kanji cross-deck evidence |
-| Settings | Connect the source, edit mappings, profiles, and time zone, adjust font sizes, and open the app-data folder |
+| Settings | Connect the source, edit mappings, profiles, and time zone, adjust font sizes and media eligibility, and open the app-data folder |
 
 Overview's total answers includes learning, review, relearning, and filtered
 answers. Reviews defaults to ordinary reviews, so choose the appropriate event
@@ -110,6 +110,16 @@ discoveries use midnight-based dates. Custom Anki cutoffs are not imported.
 Learning Patterns findings are connections to inspect, not proof of why a card
 was difficult; cross-deck comparisons use both imported Japanese/Kanji trees even
 when another active selection scopes the card list.
+
+## Change media word eligibility
+
+Open **Settings → Media preferences** and enter **Minimum word occurrences**.
+Select **Save media preferences** to apply it immediately and keep it for future
+launches. The default is 2; use 1 to include single-use Common/JLPT words, or 3
+or 5 to require more repetition. No restart or Anki refresh is needed. Each title
+uses its own count; the Completed Import list combines uses across the selected
+titles. **Minimum titles** is a separate filter. See [Media counting](media.md#counting)
+for eligibility exclusions and manual selection behavior.
 
 ## Customize font sizes
 

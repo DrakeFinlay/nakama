@@ -36,8 +36,9 @@ public static class MediaShelves
 public static class MediaAnalysis
 {
     // Revalidate on every comparison: a reference update can remove or change identities.
-    public static MediaSummary Compare(MediaCorpus corpus, CoverageAnalysis coverage)
+    public static MediaSummary Compare(MediaCorpus corpus, CoverageAnalysis coverage, int minimumOccurrences = 2)
     {
+        if (minimumOccurrences < 1) throw new ArgumentOutOfRangeException(nameof(minimumOccurrences));
         var entries = coverage.Reference.Entries.ToDictionary(e => e.Id);
         var pending = coverage.Matches.SelectMany(m => m.ReviewEntryIds).ToHashSet();
         var rows = new List<MediaWordRow>();
@@ -46,7 +47,7 @@ public static class MediaAnalysis
         {
             var entry = entries[group.Key];
             var occurrences = group.Sum(w => w.Occurrences);
-            var eligible = entry.StudyEligible && (entry.Common || entry.Levels.Count > 0) && occurrences > 1;
+            var eligible = entry.StudyEligible && (entry.Common || entry.Levels.Count > 0) && occurrences >= minimumOccurrences;
             var status = coverage.Database.Contains(entry.Id) ? "In Anki" : pending.Contains(entry.Id) ? "Needs review" : eligible ? "Remaining" : "Not in Anki";
             rows.Add(new(entry.Id, entry.StudyForm?.Written ?? entry.Spellings.FirstOrDefault() ?? entry.Readings[0].Text,
                 entry.StudyForm?.Reading ?? entry.Readings[0].Text, entry.Meaning,

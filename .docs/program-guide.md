@@ -358,6 +358,13 @@ if refresh fails, created notes remain and the Refresh button retries the import
 
 Settings and imported data live in the per-user local application-data `AnkiStats` folder, available through **Open app data folder** in Settings. The cache holds the latest successful import; it is not a historical snapshot archive or a substitute for an Anki backup. CSV files go wherever you choose to save them.
 
+**Settings → Media preferences → Minimum word occurrences** defaults to 2 and
+accepts positive whole numbers. **Save media preferences** persists it in the
+app's SQLite `media_preferences` table independently of import settings, then
+redraws Media from cached counts. Title summaries and Completed Common/JLPT
+mining use the same threshold, with Completed counts combined within the title
+selection. Saving needs no restart or new import. See [Media counting](media.md#counting).
+
 ## If the numbers look wrong
 
 - Check the source profile and any test-session warning first.

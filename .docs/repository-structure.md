@@ -51,6 +51,8 @@ Core media behavior lives in `MediaLibrary.cs`, `JitenClient.cs`, and
 `MediaMining.cs` aggregates missing words across Completed corpora;
 `MainWindow.MediaMining.cs` coordinates title filtering, the Import table,
 local source-sentence enrichment, and the shared Anki preview/writer.
+`MainWindow.MediaPreferences.cs` loads and saves the minimum word occurrences
+preference and recalculates Media when it changes.
 
 `MainWindow.Mappings.cs` implements the mapping dashboard, filters, aliases and
 cleanup pile; `MainWindow.MappingReview.cs` implements keyboard review and Undo.

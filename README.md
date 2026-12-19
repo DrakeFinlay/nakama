@@ -27,8 +27,9 @@ This project was **vibe coded with Codex**, with human direction and review guid
   Track Planned, Currently reading, and Completed titles. Compare missing words
   across all or selected Completed titles, or browse the Word list for an
   individual title on any shelf. [Media guide](.docs/media.md)
-  Eligible Common/JLPT words need at least two uses in a title, or two combined
-  uses across the selected Completed titles.
+  Set **Settings → Media preferences → Minimum word occurrences** to choose
+  the eligible Common/JLPT minimum (default 2), counted within a title or across
+  the selected Completed titles. Saving updates Media immediately.
 - **Note creation.** Preview batches from Word Coverage or Media before explicitly
   creating notes through AnkiConnect. Media batches can include genuine sentences
   from local scripts when available.

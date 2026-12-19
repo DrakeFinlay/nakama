@@ -239,9 +239,13 @@ count, then occurrence count, within the Common/JLPT pool or the pool outside
 both lists. The title picker defaults to all Completed titles and can narrow
 the aggregate to a subset for the current session. The minimum title count
 defaults to 1 and applies within that selection. Common/JLPT candidates require
-at least two combined occurrences across selected Completed corpora; filtering
-happens after aggregation so two single uses in separate works qualify. Individual
-title eligibility and mining percentages instead require two uses in that title.
+the saved minimum occurrences across selected Completed corpora (default 2);
+filtering happens after aggregation so two single uses in separate works qualify
+at the default. Individual title eligibility and mining percentages apply the same
+minimum within that title. Settings → Media preferences saves the positive whole
+number independently of collection import settings. Saving recalculates Media
+immediately from cached counts without a restart, refresh, or download. Manual
+Word list selection and the explicit Uncommon pool retain their existing rules.
 Both use the reference study exclusions. Possible Anki matches stay out of the missing
 pool. A single title's Word list supports selection on any shelf.
 [Media guide](media.md)

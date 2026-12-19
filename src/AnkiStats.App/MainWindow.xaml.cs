@@ -61,6 +61,7 @@ public partial class MainWindow : Window
         {
             store = new LocalStore();
             LoadAppearance();
+            LoadMediaPreferences();
             InitializeMedia();
             UpdateSourceIndicator();
             try { settings = store.LoadSettings(); }

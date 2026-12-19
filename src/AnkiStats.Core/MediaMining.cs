@@ -7,22 +7,23 @@ public static class MediaMining
 {
     public static bool CanImport(MediaWordRow word) => word.EntryId.Length > 0 && word.Status is "Remaining" or "Not in Anki";
 
-    public static List<MediaMiningWord> Selected(MediaCorpus corpus, CoverageAnalysis coverage, IEnumerable<string> selectedIds)
+    public static List<MediaMiningWord> Selected(MediaCorpus corpus, CoverageAnalysis coverage, IEnumerable<string> selectedIds, int minimumOccurrences = 2)
     {
         var selected = selectedIds.ToHashSet(StringComparer.Ordinal);
         var examples = corpus.Words.Where(w => w.EntryId is not null && !string.IsNullOrWhiteSpace(w.Sentence))
             .GroupBy(w => w.EntryId!).ToDictionary(g => g.Key, g => g.First().Sentence);
         // Any shelf and either list membership are allowed; only selected, resolved,
         // confidently missing identities may reach the shared Anki preview.
-        return MediaAnalysis.Compare(corpus, coverage).Words.Where(w => selected.Contains(w.EntryId) && CanImport(w))
+        return MediaAnalysis.Compare(corpus, coverage, minimumOccurrences).Words.Where(w => selected.Contains(w.EntryId) && CanImport(w))
             .Select(w => new MediaMiningWord(w.EntryId, w.Form, w.Reading, w.Meaning, w.Lists, 1, w.Occurrences, corpus.Title, w.Eligible,
                 examples.GetValueOrDefault(w.EntryId, ""), examples.ContainsKey(w.EntryId) ? corpus.Title : "")).ToList();
     }
 
     public static List<MediaMiningWord> Missing(IEnumerable<MediaCorpus> library, CoverageAnalysis coverage, int minimumTitles, bool eligible,
-        IReadOnlySet<string>? selectedTitleIds = null)
+        IReadOnlySet<string>? selectedTitleIds = null, int minimumOccurrences = 2)
     {
         if (minimumTitles < 1) throw new ArgumentOutOfRangeException(nameof(minimumTitles));
+        if (minimumOccurrences < 1) throw new ArgumentOutOfRangeException(nameof(minimumOccurrences));
         var entries = coverage.Reference.Entries.ToDictionary(e => e.Id);
         var excluded = coverage.Database.Concat(coverage.Matches.SelectMany(m => m.ReviewEntryIds)).ToHashSet();
         var corpora = library.ToList();
@@ -48,8 +49,8 @@ public static class MediaMining
                     entry.StudyEligible && (entry.Common || entry.Levels.Count > 0), example?.Sentence ?? "", example?.Corpus.Title ?? "");
             });
         // Apply the occurrence threshold after combining the selected completed titles:
-        // one use in each of two works qualifies, even though neither qualifies alone.
-        return words.Where(w => w.Eligible == eligible && (!eligible || w.Occurrences > 1) && w.TitleCount >= minimumTitles)
+        // uses in separate works can qualify together, even when neither qualifies alone.
+        return words.Where(w => w.Eligible == eligible && (!eligible || w.Occurrences >= minimumOccurrences) && w.TitleCount >= minimumTitles)
             .Select(w => w.Sentence.Length == 0 && examples.TryGetValue(w.EntryId, out var example)
                 ? w with { Sentence = example.Sentence, SentenceSource = example.Title } : w)
             .OrderByDescending(w => w.TitleCount).ThenByDescending(w => w.Occurrences).ThenBy(w => w.EntryId, StringComparer.Ordinal).ToList();

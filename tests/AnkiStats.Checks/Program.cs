@@ -244,6 +244,8 @@ try
 
     var store = new LocalStore(Path.Combine(sandbox, "store"));
     Check(store.LoadAppearance() == new AppearanceSettings(), "existing stores start with default font sizes");
+    Check(store.LoadMediaPreferences() == new MediaPreferences(2), "existing stores default to two media word occurrences");
+    store.SaveMediaPreferences(new(5));
     var appearance = new AppearanceSettings(82, 113, 129, 148);
     store.SaveAppearance(appearance);
     store.SaveCache(data);
@@ -252,6 +254,11 @@ try
     store.SaveCache(data, selection);
     Check(store.LoadSettings()?.DeckRules.Count == 2, "settings and results persisted together");
     Check(new LocalStore(store.Root).LoadAppearance() == appearance, "font sizes persist independently of collection settings and refreshes");
+    Check(new LocalStore(store.Root).LoadMediaPreferences().MinimumOccurrences == 5, "media preference survives restart and collection settings/cache saves");
+    store.SaveMediaPreferences(new(1));
+    Check(new LocalStore(store.Root).LoadMediaPreferences().MinimumOccurrences == 1, "media preference supports lowering the minimum to one");
+    Throws<ArgumentOutOfRangeException>(() => new MediaPreferences(0), "zero media occurrence preference rejected");
+    Throws<ArgumentOutOfRangeException>(() => new MediaPreferences(-1), "negative media occurrence preference rejected");
     var csvPath = Path.Combine(sandbox, "synthetic.csv");
     CsvExport.Write(csvPath, [new object?[] { "報いる", "a,b", "=1+1" }]);
     Check(File.ReadAllText(csvPath).Contains("報いる") && File.ReadAllText(csvPath).Contains("'=1+1"), "UTF-8 Japanese export and formula protection");
