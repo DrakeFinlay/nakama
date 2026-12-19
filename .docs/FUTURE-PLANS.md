@@ -9,6 +9,9 @@ This roadmap records completed milestones, planned work, and open decisions.
 - **ANKI functions.** A sidebar page hosts explicit maintenance buttons.
   Check unused Kanji compares Front fields across the full Japanese vocabulary
   tree and unsuspends matches in 漢字::Unused, with per-card results for review.
+  Suspended sorting moves cards without existing Common/N1–N5 tags to Low
+  Priority. Incremental classification tagging trusts existing tags and remembers
+  unchanged unclassified checks, including words that need neither tag.
   [Maintenance guide](anki-functions.md)
 
 - **Nakama branding.** The window, packaged executable, and launcher use Nakama.

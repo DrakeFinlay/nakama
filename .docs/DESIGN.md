@@ -26,7 +26,9 @@ create new notes for missing vocabulary.
 | Sentences | Card and character totals, a random Japanese sentence, and an optional scan for missing words in 日本語 and its subdecks |
 | Word Coverage | Overall JMdict and Common/JLPT coverage, loanword and onomatopoeia coverage, cumulative unions, clipboard table copy, Markdown reports, match corrections, and conservative stem families |
 | Mappings | Review uncertain Anki and media forms, confirm grammar links, manage aliases and cleanup, and apply guarded expression/reading corrections to Anki |
-| ANKI functions | Explicit live maintenance buttons; unused-kanji Front matching against all mapped vocabulary in 日本語 and descendants, verified unsuspension in the exact 漢字::Unused deck, and copyable results/search |
+| Common tagging | Explicit preview/apply maintenance script; live 日本語 and descendants, source Common membership including study exclusions, additive note tags and verified receipts |
+
+| ANKI functions | Explicit live maintenance buttons; verified unused-kanji unsuspension, exact Suspended-to-Low-Priority sorting by existing Common/N1–N5 tags, incremental classification tagging with persistent unchanged checks, and copyable results/search |
 | Note creation | Previewed batches from missing reference entries, Completed media pools, or selected words from a title on any shelf; fixed study deck, live duplicate checks, JLPT-tagged new notes, interrupted-attempt recovery through AnkiConnect |
 
 | Reviews | Daily/weekly answer volume, Again rates and recorded response times by time bucket, card rankings |
@@ -385,14 +387,25 @@ items rather than completed features.
 ## 7. Import safety, persistence, and networking
 
 [ANKI functions](anki-functions.md) is a separate explicit write path through
-AnkiConnect. It reads only Front for matching, includes every vocabulary state
-throughout 日本語 regardless of analysis deck-profile scope, and unsuspends only
-matching suspended cards physically in the exact 漢字::Unused deck. Vocabulary
-types come from saved mappings. Profile, candidate state/Front and vocabulary
-evidence are rechecked before batches; read-back determines per-card outcomes.
-Failures preserve partial results and never retry uncertain writes. Cards are
-not moved. Isolated/synthetic sessions cannot run maintenance. Session results
-can be copied; they are not persisted as a maintenance journal.
+AnkiConnect. Check unused Kanji reads Front fields throughout 日本語 and
+unsuspends matches physically in the exact 漢字::Unused deck. Suspended sorting
+moves only cards physically in 日本語::Suspended that lack an existing plain
+Common/N1–N5 tag; child and filtered decks are excluded. The destination is
+日本語::Suspended_Low_Priority, created if necessary. It does not classify notes
+first, and verifies deck changes with queue/scheduling and note content retained.
+
+Classification maintenance searches the full 日本語 tree for notes without any
+of the six plain classification tags. Existing classification is trusted. Only
+new/changed candidates fetch fields and use the standard matcher and saved
+links. Source Common/JLPT flags bypass study-list exclusions. Nonclassifiable,
+unresolved and unmapped checks persist by collection/note, Anki modification
+time, reference/mapping context and saved-link decision. Nearby timestamp
+boundaries are rechecked. Tagged notes are omitted by Anki on future runs.
+No bookkeeping tags are written. These actions ignore statistical deck-profile
+exclusions, verify live profile/fields/scope before writes and read back outcomes.
+Failures retain partial results without automatic retries. Isolated/synthetic
+sessions are blocked. Copyable run results last for the app session; only the
+classification-check history persists in app-owned SQLite.
 
 The file importer copies idle collections under an exclusive read-only handle
 and refuses nonempty journals. SQLite opens only the private copy, never the

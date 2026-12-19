@@ -94,17 +94,21 @@ separately. There are no automatic request retries.
 | deckNames | Require 日本語::勉強してる |
 | modelFieldNames | Require Front/English and retain all field names |
 | findNotes, query empty | Enumerate the running collection's notes across all decks |
+| findNotes, scoped exact-tag regex / note IDs | Find unclassified 日本語 notes without fetching already classified fields; recheck candidate membership before tagging |
 | notesInfo, batches of 500 | Read current model names, fields, and tags |
 | canAddNotes | Validate each candidate with Anki's duplicate protection |
 | addNote | Add one explicitly confirmed note |
 | unsuspend | Explicit Check unused Kanji action; batches of at most 200 matching suspended cards in the exact 漢字::Unused deck, followed by cardsInfo read-back |
+| createDeck, changeDeck | Explicit Suspended sorting creates 日本語::Suspended_Low_Priority if needed and moves batches of at most 200 cards from the exact source deck, with scheduling/state read-back |
 | updateNoteFields | Apply/undo displayed expression/reading corrections, or expand a vocabulary note with missing readings and definitions |
-| addTags | Explicit JLPT maintenance adds only reference N5–N1 memberships to established 日本語 links |
+| addTags | Explicit Common/JLPT maintenance adds source Common and reference N5–N1 memberships to confirmed 日本語 links; the app button trusts existing classification and checks only new/changed unclassified notes |
 
 Normal imports leave tags and scheduling state unchanged. The explicit
-unused-kanji action updates card suspension. See [ANKI functions](anki-functions.md)
+unused-kanji action updates card suspension; Suspended sorting changes deck
+placement with existing scheduling retained, and classification maintenance adds
+missing tags. See [ANKI functions](anki-functions.md)
 for scope and interrupted-run handling. The separate [JLPT maintenance command](jlpt-tags.md)
-uses additive `addTags` with profile, scope, field, and read-back checks.
+and [Common maintenance command](common-tags.md) use additive `addTags` with profile, scope, field, and read-back checks.
 Existing-note field edits use the explicit Mappings correction flow or a reviewed
 vocabulary expansion.
 Checks reduce stale-preview risks; they do not lock Anki against every concurrent

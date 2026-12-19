@@ -20,6 +20,18 @@ candidate cards and evidence, unsuspends matches, and reads back their state.
 [MainWindow.AnkiFunctions.cs](../src/AnkiStats.App/MainWindow.AnkiFunctions.cs)
 shows the summary and copyable results/search. See the [usage guide](anki-functions.md).
 
+[SuspendedPriority.cs](../src/AnkiStats.Core/SuspendedPriority.cs) moves cards in
+the exact Suspended deck to Low Priority when existing note tags contain neither
+Common nor N1–N5. [ClassificationMaintenance.cs](../src/AnkiStats.Core/ClassificationMaintenance.cs)
+asks Anki for unclassified notes and checks their modification times against
+app-owned `classification-checks` history. Only new/changed candidates fetch
+fields and use the matcher. Stable results that need no tags, including
+unresolved items, are remembered until note data, reference/mapping context or
+the saved link changes. Already classified notes are trusted and skipped.
+Both functions use [AnkiMaintenance.cs](../src/AnkiStats.Core/AnkiMaintenance.cs)
+for validated scoped reads, source/profile guards, field/tag comparisons and
+partial results. Writes are explicit and never retried automatically.
+
 ## A few Anki terms
 
 | Term | Meaning |
@@ -349,7 +361,8 @@ creation panel adds new notes only after Preview and an explicit Create action.
 It uses AnkiConnect with Anki open, checks the entire live collection for duplicates,
 and targets Japanese notes in 日本語::勉強してる. It can also expand existing
 vocabulary notes after review. ANKI functions can explicitly unsuspend matching
-cards in 漢字::Unused. These actions never execute HTML or JavaScript from fields.
+cards in 漢字::Unused, move unclassified Suspended cards to Low Priority, and
+apply missing Common/JLPT tags. These actions never execute HTML or JavaScript from fields.
 It has no telemetry. Reference installation downloads public data; live imports and creation talk
 only to local AnkiConnect; cached analysis works offline. See the [creation instructions](../README.md#create-missing-vocabulary-notes)
 for setup, preferred forms, selection order, and pending-attempt recovery.

@@ -16,6 +16,7 @@ anki-stats/
 │   ├── dictionary-and-coverage.md
 │   ├── media.md
 │   ├── mappings.md
+│   ├── common-tags.md
 │   └── anki-connect.md
 ├── src/
 │   ├── AnkiStats.App/
@@ -27,6 +28,7 @@ anki-stats/
 │   ├── launch.ps1
 │   ├── create-brand-assets.ps1
 │   ├── build-coverage-study-exclusions.ps1
+│   ├── tag-common-words.ps1
 │   └── create-shortcut.ps1
 ├── LICENSES/
 ├── .gitignore
@@ -105,7 +107,9 @@ This library contains the work that does not require a window. Keeping it separa
 | `DefinitionMatcher.cs` | Provides normalized English gloss evidence for homophone resolution, preserving negation and rejecting generic or tied evidence. |
 | `CoverageReferenceStore.cs` | Downloads checksum-verified reference snapshots, builds a local dictionary index, and atomically replaces compressed reference data independently of personal corrections. |
 | `AnkiConnectClient.cs` | Calls the fixed loopback API, verifies the profile/model/deck, and reads live vocabulary for duplicate checks. |
+| `CommonTags.cs` | Selects the plain Common tag from source dictionary membership, independently of study-list exclusions. |
 | `UnusedKanji.cs` | Runs explicit live Front-only kanji maintenance with scope checks, verified unsuspension, and partial results. The desktop page is in `MainWindow.AnkiFunctions.cs`. |
+| `AnkiMaintenance.cs`, `SuspendedPriority.cs`, `ClassificationMaintenance.cs` | Share guarded live reads and partial results, sort the exact Suspended deck by existing tags, and incrementally classify new/changed untagged notes with persistent app-owned check history. |
 | `NoteCreation.cs` | Selects random missing entries in tier order, builds preferred-form notes, journals explicit writes, and reconciles uncertain attempts without retries. |
 | `VocabularyConsolidation.cs` | Groups identical preferred written words, formats senses by reading, and prepares guarded expansions that preserve existing note content. |
 | `LocalStore.cs` | Stores settings, the gzip-JSON imported cache, daily discovery history, matching/family decisions, and creation journals in app-owned SQLite. Reference bundles remain separate compressed files. |
@@ -143,6 +147,8 @@ This is an executable check runner, rather than a project using a separate unit-
 - `MappingMaintenance.cs` exports unresolved Japanese mappings, applies individually reviewed plans with guarded Anki corrections and private receipts, and verifies the result. `MappingMaintenanceChecks.cs` tests its approval and label-preservation guards. See [Mappings](mappings.md#assisted-maintenance-of-unresolved-notes).
 - `ProfileChecks.cs`, `StreakChecks.cs`, `TimeChecks.cs`, and `LearningChecks.cs` verify named scopes, study-day boundaries, recorded durations, and difficulty evidence. `LearningUiFixture.cs` supports isolated Learning Patterns checks.
 - `NoteCreationChecks.cs` uses an in-memory HTTP handler to verify tier spillover, preferred forms, live duplicates, profile checks, write payloads, and lost-response recovery without opening or modifying real Anki.
+- `CommonTagChecks.cs` verifies source Common membership, suspended descendants, study exclusions, saved links, write guards and lost acknowledgements. `CommonTagMaintenance.cs` supplies the explicit live preview/apply command and private receipts.
+- `MaintenanceChecks.cs` covers exact-deck moves, retained suspension/scheduling, trusted classification tags, persistent incremental checks, mapping/reference invalidation, concurrent changes, batch failures and lost-response recovery with a simulated AnkiConnect service.
 - `ConsolidationChecks.cs` checks grouped identities, restricted senses, guarded updates, content preservation and idempotence. `VocabularyConsolidationAudit.cs` provides an explicit private preview/apply maintenance command for an authorized live collection.
 - `AnkiTransportChecks.cs` exercises HTTP framing against a temporary loopback listener, verifying fixed-length JSON requests and actionable protocol errors without contacting real Anki.
 - `LiveImportChecks.cs` covers live import safety, filtered deck membership, and startup's incremental-only path with simulated AnkiConnect responses.
@@ -157,6 +163,7 @@ Ordinary checks use temporary synthetic collections and clean up afterward. Real
 - `scripts/publish.ps1` publishes a self-contained Windows x64 build, copies third-party notices, and creates packaged and root development shortcuts.
 - `scripts/launch.ps1` rebuilds the current checkout into `artifacts/Nakama`, then opens it with normal saved settings. Build failures show a message and write `.tools/launch.log`; inherited test-data overrides are removed from the app's environment.
 - `scripts/create-shortcut.ps1` creates the ignored root `Nakama.lnk` pointing to the launcher. Run it again after moving the repository.
+- `scripts/tag-common-words.ps1` previews or explicitly applies Common tags under 日本語 using the installed reference and saved mappings; see [Common tagging](common-tags.md).
 - `global.json` selects a stable .NET 10 SDK, allowing roll-forward within that SDK generation.
 - `Directory.Build.props` applies shared settings, including nullable-reference checks, deterministic builds, and treating compiler warnings as errors.
 - `.docs/DESIGN.md` records current product behavior, metric definitions, architecture, and safety boundaries.

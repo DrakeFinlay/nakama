@@ -92,7 +92,7 @@ previewing and saving a refreshed import.
 | Sentences | Card and character totals, a random sentence, and an optional scan for missing words |
 | Media | Title shelves, Jiten search, local text analysis, and mining by individual title or selected Completed titles. [Media guide](media.md) |
 | Mappings | Review uncertain Anki/media matches, confirm grammar links, configure label aliases, and manage manual cleanup; see [Mappings guide](mappings.md) |
-| ANKI functions | Run deck maintenance. Check unused Kanji unsuspends matching cards and provides a review summary; see [maintenance guide](anki-functions.md) |
+| ANKI functions | Check unused Kanji, move unclassified Suspended cards to Low Priority, and incrementally apply missing Common/JLPT tags. Buttons apply immediately and show results; see [maintenance guide](anki-functions.md) |
 | Reviews | Daily/weekly volume, time-of-day breakdowns, Again rates, response times, and ordinary-review card rankings |
 | Insights | Explore the supported discoveries and their explanations |
 | Calendar | Select a current/historical streak, inspect daily answer counts, and scroll across years |
