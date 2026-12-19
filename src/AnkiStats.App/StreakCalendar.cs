@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using AnkiStats.Core;
+using static AnkiStats.App.StreakCalendarLayout;
 
 namespace AnkiStats.App;
 
@@ -12,7 +13,6 @@ public sealed class StreakCalendar : FrameworkElement
 {
     protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() =>
         new System.Windows.Automation.Peers.FrameworkElementAutomationPeer(this);
-    private const double Step = 28, Top = 30;
     private static readonly Brush[][] Heat = [
         [Brush("#B5DCF2"), Brush("#87BDDF"), Brush("#5899C8"), Brush("#326FA9"), Brush("#204B82")],
         [Brush("#E0C9F5"), Brush("#C6A0E7"), Brush("#AA78D3"), Brush("#8B51BA"), Brush("#69358F")],
@@ -41,34 +41,59 @@ public sealed class StreakCalendar : FrameworkElement
         InvalidateVisual();
         Announce();
     }
-    protected override Size MeasureOverride(Size availableSize) =>
-        new(streak is null ? 0 : Math.Ceiling((offset + streak.Length) / 7.0) * Step, Top + 7 * Step);
+    private StreakCalendarLayout Layout(double width) => new(streak?.Length ?? 0, offset, width);
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        var layout = Layout(availableSize.Width);
+        return new Size(streak is null ? 0 : Math.Min(availableSize.Width, layout.Width), layout.Height);
+    }
     protected override void OnRender(DrawingContext dc)
     {
         base.OnRender(dc);
         if (streak is null) return;
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
+        dc.PushClip(new RectangleGeometry(new Rect(RenderSize)));
+        var layout = Layout(RenderSize.Width);
+        for (var section = 0; section < layout.Sections; section++)
+            for (var row = 0; row < 7; row++)
+                dc.DrawText(Label(CultureInfo.CurrentCulture.DateTimeFormat.AbbreviatedDayNames[row], 14),
+                    new Point(0, section * SectionStride + Top + row * Step));
         string? lastMonth = null;
+        var previousSection = -1;
+        var nextLabelX = Left;
         for (var i = 0; i < streak.Length; i++)
         {
             var day = streak.Days[i];
             var cell = i + offset;
-            var x = cell / 7 * Step;
-            var y = Top + cell % 7 * Step;
-            var month = day.Day.ToString("MMM yyyy", CultureInfo.CurrentCulture);
-            // Label at most once per month, leaving space for the full month and year.
-            if ((i == 0 || cell % 7 == 0) && month != lastMonth && (i == 0 || cell / 7 >= 4))
+            var (x, y) = layout.Position(i);
+            var section = cell / 7 / layout.WeeksPerSection;
+            if (section != previousSection)
             {
-                dc.DrawText(new FormattedText(month, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-                    new Typeface("Segoe UI"), 11, Text, VisualTreeHelper.GetDpi(this).PixelsPerDip), new Point(x, 2));
-                lastMonth = month;
+                lastMonth = null;
+                nextLabelX = Left;
+                previousSection = section;
+            }
+            var month = day.Day.ToString("MMM yyyy", CultureInfo.CurrentCulture);
+            // Repeat the month at each section's start and avoid overlapping labels.
+            if ((i == 0 || cell % 7 == 0) && month != lastMonth && x >= nextLabelX)
+            {
+                var label = Label(month, 11);
+                if (lastMonth is null || x + label.Width <= RenderSize.Width)
+                {
+                    dc.DrawText(label, new Point(x, section * SectionStride + 2));
+                    lastMonth = month;
+                    nextLabelX = x + label.Width + 12;
+                }
             }
             var (band, level) = Density(day.Answers, maximum);
             dc.DrawRoundedRectangle(Heat[band][level], null, new Rect(x + 2, y + 2, 23, 23), 2, 2);
             if (i == selected && IsKeyboardFocusWithin)
                 dc.DrawRectangle(null, new Pen(Brushes.White, 2), new Rect(x, y, 27, 27));
         }
+        dc.Pop();
     }
+    private FormattedText Label(string value, double size) => new(value, CultureInfo.CurrentCulture,
+        FlowDirection.LeftToRight, new Typeface("Segoe UI"), size, Text, VisualTreeHelper.GetDpi(this).PixelsPerDip);
     private static (int Band, int Level) Density(int answers, int maximum)
     {
         if (answers <= 499) return (0, Math.Clamp((answers - 1) * 5 / 499, 0, 4));
@@ -79,9 +104,7 @@ public sealed class StreakCalendar : FrameworkElement
     }
     private int Hit(Point point)
     {
-        if (streak is null || point.X < 0 || point.Y < Top || point.Y >= Top + 7 * Step) return -1;
-        var index = (int)(point.X / Step) * 7 + (int)((point.Y - Top) / Step) - offset;
-        return index >= 0 && index < streak.Length ? index : -1;
+        return Layout(RenderSize.Width).Hit(point.X, point.Y);
     }
     private string Description(int index) => streak is null ? "" : $"{streak.Days[index].Day:dddd, MMMM d, yyyy} · {streak.Days[index].Answers:N0} answers";
     protected override void OnMouseMove(MouseEventArgs e)
@@ -98,6 +121,9 @@ public sealed class StreakCalendar : FrameworkElement
         selected = index;
         Focus();
         Announce();
+        BringSelectionIntoView();
+        // Keep the outer ScrollViewer from taking focus after the day is clicked.
+        e.Handled = true;
     }
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -108,8 +134,13 @@ public sealed class StreakCalendar : FrameworkElement
         if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End)) return;
         selected = Math.Clamp(next, 0, streak.Length - 1);
         Announce();
-        BringIntoView(new Rect((selected + offset) / 7 * Step, 0, Step, RenderSize.Height));
+        BringSelectionIntoView();
         e.Handled = true;
+    }
+    private void BringSelectionIntoView()
+    {
+        var (x, y) = Layout(RenderSize.Width).Position(selected);
+        BringIntoView(new Rect(x, y, Step, Step));
     }
     protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnGotKeyboardFocus(e); InvalidateVisual(); }
     protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnLostKeyboardFocus(e); InvalidateVisual(); }
