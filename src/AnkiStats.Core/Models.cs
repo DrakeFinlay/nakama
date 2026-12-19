@@ -9,6 +9,17 @@ public sealed record NoteType(long Id, string Name, List<string> Fields);
 public sealed record CollectionMetadata(int Schema, List<Deck> Decks, List<NoteType> NoteTypes);
 public sealed record DeckRule(string Name, bool Include);
 public sealed record AppearanceSettings(int Sidebar = 100, int Tabs = 100, int Content = 100, int Table = 100);
+public sealed record MediaPreferences
+{
+    public int MinimumOccurrences { get; }
+
+    [System.Text.Json.Serialization.JsonConstructor]
+    public MediaPreferences(int minimumOccurrences = 2)
+    {
+        if (minimumOccurrences < 1) throw new ArgumentOutOfRangeException(nameof(minimumOccurrences));
+        MinimumOccurrences = minimumOccurrences;
+    }
+}
 public sealed class FieldMapping
 {
     public long NoteTypeId { get; set; }

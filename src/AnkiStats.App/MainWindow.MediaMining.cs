@@ -117,7 +117,7 @@ public partial class MainWindow
                 : $"Using {scope}. Lower Minimum titles from {minimum:N0} or include more completed titles.";
             return;
         }
-        mediaMiningWords = MediaMining.Missing(mediaLibrary.Select(MappedCorpus), mediaCoverage!, minimum, MediaMiningPool.SelectedIndex == 0, mediaMiningTitleIds)
+        mediaMiningWords = MediaMining.Missing(mediaLibrary.Select(MappedCorpus), mediaCoverage!, minimum, MediaMiningPool.SelectedIndex == 0, mediaMiningTitleIds, mediaPreferences.MinimumOccurrences)
             .Where(w => search.Length == 0 || $"{w.Word}\n{w.Reading}\n{w.Meaning}\n{w.Titles}".Contains(search, StringComparison.OrdinalIgnoreCase)).ToList();
         MediaMiningGrid.ItemsSource = mediaMiningWords;
         MediaMiningStatus.Text = $"{mediaMiningWords.Count:N0} missing entries across {scope} · minimum {minimum} titles · "
@@ -154,7 +154,7 @@ public partial class MainWindow
         ValidateCreationSession();
         if (!HasMediaComparison || selectedMedia is null) throw new InvalidOperationException("Open a title and compare all Anki vocabulary first.");
         var selectedIds = MediaWordsGrid.SelectedItems.OfType<MediaWordRow>().Select(w => w.EntryId).ToList();
-        var words = MediaMining.Selected(MappedCorpus(selectedMedia), mediaCoverage!, selectedIds);
+        var words = MediaMining.Selected(MappedCorpus(selectedMedia), mediaCoverage!, selectedIds, mediaPreferences.MinimumOccurrences);
         if (words.Count == 0) throw new InvalidOperationException("Select resolved words that are missing from Anki. Existing notes, possible matches and unresolved forms cannot be imported.");
         if (MediaWordSentences.IsChecked != true) words = words.Select(w => w with { Sentence = "", SentenceSource = "" }).ToList();
         var skipped = selectedIds.Distinct().Count() - words.Count;

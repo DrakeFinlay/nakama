@@ -47,6 +47,22 @@ public sealed class LocalStore
         cmd.CommandText = "INSERT INTO appearance(id,payload) VALUES(1,$payload) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload";
         cmd.Parameters.AddWithValue("$payload", JsonSerializer.Serialize(appearance)); cmd.ExecuteNonQuery();
     }
+    public MediaPreferences LoadMediaPreferences()
+    {
+        using var db = Open(); using var cmd = db.CreateCommand();
+        cmd.CommandText = "CREATE TABLE IF NOT EXISTS media_preferences (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL)";
+        cmd.ExecuteNonQuery();
+        cmd.CommandText = "SELECT payload FROM media_preferences WHERE id=1";
+        return cmd.ExecuteScalar() is string json ? JsonSerializer.Deserialize<MediaPreferences>(json) ?? new() : new();
+    }
+    public void SaveMediaPreferences(MediaPreferences preferences)
+    {
+        using var db = Open(); using var cmd = db.CreateCommand();
+        cmd.CommandText = "CREATE TABLE IF NOT EXISTS media_preferences (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL)";
+        cmd.ExecuteNonQuery();
+        cmd.CommandText = "INSERT INTO media_preferences(id,payload) VALUES(1,$payload) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload";
+        cmd.Parameters.AddWithValue("$payload", JsonSerializer.Serialize(preferences)); cmd.ExecuteNonQuery();
+    }
     public ImportedCollection? LoadCache(string collectionKey)
     {
         using var db = Open(); using var cmd = db.CreateCommand(); cmd.CommandText = "SELECT payload FROM cache WHERE id=1";

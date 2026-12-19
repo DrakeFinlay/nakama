@@ -46,15 +46,21 @@
       <ProgressBar x:Name="Progress" Grid.Row="2" Height="3" IsIndeterminate="True" Visibility="Collapsed" Margin="0,0,0,12"/>
       <Grid Grid.Row="3">
         <Grid x:Name="AnkiFunctionsPage" Visibility="Collapsed" Margin="0,0,12,0">
-          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-          <Border Style="{StaticResource Card}"><StackPanel>
+          <Grid.RowDefinitions><RowDefinition Height="Auto" MaxHeight="300"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><Border Style="{StaticResource Card}"><StackPanel>
             <TextBlock Text="Deck maintenance" FontSize="{local:ScaledSize 22}" FontWeight="SemiBold"/>
             <TextBlock Text="Keep Anki open on your connected profile with AnkiConnect enabled. Functions run only when clicked and use live data." TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,8,0,14"/>
-            <StackPanel x:Name="AnkiFunctionButtons" HorizontalAlignment="Left">
-              <Button Content="Check unused Kanji" Click="CheckUnusedKanji" AutomationProperties.Name="Check unused Kanji"/>
-            </StackPanel>
-            <TextBlock Text="Unsuspends matching cards in 漢字::Unused when their Front kanji appears in a Vocabulary note's Front in 日本語 or its subdecks, including suspended and unstudied vocabulary. Cards stay in 漢字::Unused for your review. Uses note types mapped as Vocabulary in Settings; active deck-profile exclusions do not apply." TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,10,0,0"/>
-          </StackPanel></Border>
+            <Grid x:Name="AnkiFunctionButtons">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <Button Content="Check unused Kanji" Click="CheckUnusedKanji" AutomationProperties.Name="Check unused Kanji" VerticalAlignment="Center" Margin="0,0,14,12"/>
+              <TextBlock Grid.Column="1" Text="Unsuspends matching cards in 漢字::Unused when their Front kanji appears in vocabulary under 日本語. Cards stay in Unused for review." TextWrapping="Wrap" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,0,12"/>
+              <Button Grid.Row="1" Click="SortSuspendedPriority" AutomationProperties.Name="Move Suspended to Low Priority" VerticalAlignment="Center" Margin="0,0,14,12"><TextBlock Text="Move Suspended to Low Priority" TextWrapping="Wrap" TextAlignment="Center"/></Button>
+              <TextBlock Grid.Row="1" Grid.Column="1" Text="Moves cards from the exact 日本語::Suspended deck to 日本語::Suspended_Low_Priority unless tagged Common or N1–N5. Uses existing tags only; retains suspension and scheduling." TextWrapping="Wrap" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,0,12"/>
+              <Button Grid.Row="2" Click="ApplyMissingClassificationTags" AutomationProperties.Name="Apply missing Common / JLPT tags" VerticalAlignment="Center" Margin="0,0,14,0"><TextBlock Text="Apply missing Common / JLPT tags" TextWrapping="Wrap" TextAlignment="Center"/></Button>
+              <TextBlock Grid.Row="2" Grid.Column="1" Text="Adds missing tags across 日本語 and all subdecks. Trusts any existing Common/N1–N5 tag and remembers unchanged checks, including words that need neither tag." TextWrapping="Wrap" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+            </Grid>
+          </StackPanel></Border></ScrollViewer>
           <TextBlock x:Name="AnkiFunctionStatus" Grid.Row="1" Text="Run a function to see its summary here." TextWrapping="Wrap" Margin="0,0,0,12" AutomationProperties.LiveSetting="Polite"/>
           <WrapPanel Grid.Row="2" Margin="0,0,0,12">
             <Button x:Name="CopyKanjiSearchButton" Content="Copy unsuspended cards search" Click="CopyKanjiSearch" IsEnabled="False"/>
@@ -67,6 +73,15 @@
               <DataGridTextColumn Header="Note ID" Binding="{Binding NoteId}" Width="125"/>
               <DataGridTextColumn Header="Card ID" Binding="{Binding CardId}" Width="125"/>
               <DataGridTextColumn Header="Vocabulary examples (note IDs)" Binding="{Binding Examples}" Width="*" MinWidth="180"/>
+            </DataGrid.Columns>
+          </DataGrid>
+          <DataGrid x:Name="MaintenanceFunctionGrid" Grid.Row="3" Visibility="Collapsed" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Extended" AutomationProperties.Name="Vocabulary maintenance results">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="Word / Front" Binding="{Binding Word}" Width="150"/>
+              <DataGridTextColumn Header="Result" Binding="{Binding Status}" Width="145"/>
+              <DataGridTextColumn Header="Note ID" Binding="{Binding NoteId}" Width="125"/>
+              <DataGridTextColumn Header="Card ID" Binding="{Binding CardId}" Width="125"/>
+              <DataGridTextColumn Header="Details" Binding="{Binding Details}" Width="*" MinWidth="180"/>
             </DataGrid.Columns>
           </DataGrid>
         </Grid>
@@ -198,12 +213,12 @@
               <!-- Bound the grid's height so the results keep their own scroll and row virtualization. -->
               <Grid Height="{Binding ViewportHeight, ElementName=MediaImportViewport}" MinHeight="{local:ScaledSize 380}">
               <Grid Margin="16"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*" MinHeight="{local:ScaledSize 100, Area=Table}"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-              <StackPanel><TextBlock Text="Missing words across completed media" FontSize="{local:ScaledSize 22}" FontWeight="SemiBold"/><TextBlock Text="Common or JLPT words need at least 2 total uses across the selected completed titles. Ranked by number of titles, then total uses. Existing Anki vocabulary and possible matches are excluded. Counts use unique JMdict entries." TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,8"/></StackPanel>
+              <StackPanel><TextBlock Text="Missing words across completed media" FontSize="{local:ScaledSize 22}" FontWeight="SemiBold"/><TextBlock x:Name="MediaMiningExplanation" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,8"/></StackPanel>
               <WrapPanel Grid.Row="1" Margin="0,8">
                 <Button x:Name="MediaMiningTitles" Content="Titles: All Completed…" Click="ChooseMediaMiningTitles" Margin="0,0,12,6"/>
                 <ComboBox x:Name="MediaMiningPool" SelectedIndex="0" SelectionChanged="MediaMiningFilterChanged" MinWidth="230" Margin="0,0,0,6" AutomationProperties.Name="Completed media word pool"><ComboBoxItem Content="Common or JLPT"/><ComboBoxItem Content="Uncommon: outside Common and JLPT"/></ComboBox>
                 <TextBlock Text="Minimum titles" VerticalAlignment="Center" Margin="12,0,6,6"/>
-                <TextBox x:Name="MediaMiningMinimum" Text="1" Width="55" Margin="0,0,0,6" TextChanged="MediaMiningFilterChanged" AutomationProperties.Name="Minimum completed title count" ToolTip="Optional title-count filter. Common or JLPT words always need at least 2 total uses across the selected titles."/>
+                <TextBox x:Name="MediaMiningMinimum" Text="1" Width="55" Margin="0,0,0,6" TextChanged="MediaMiningFilterChanged" AutomationProperties.Name="Minimum completed title count"/>
                 <TextBox x:Name="MediaMiningSearch" Width="230" Margin="12,0,0,6" TextChanged="MediaMiningFilterChanged" AutomationProperties.Name="Search completed media missing words" ToolTip="Search word, reading, meaning or source titles"/>
               </WrapPanel>
               <StackPanel Grid.Row="2" Margin="0,0,0,12"><WrapPanel><Button Content="Preview selected → Anki" Click="PreviewMediaMining" Tag="selected"/><TextBlock Text="Number" VerticalAlignment="Center" Margin="6,0"/><TextBox x:Name="MediaMiningCount" Text="10" Width="65" AutomationProperties.Name="Number of media words to prepare"/><Button Content="Preview first N → Anki" Click="PreviewMediaMining" Tag="number" Margin="8,0"/><Button Content="Preview all filtered → Anki" Click="PreviewMediaMining" Tag="all"/></WrapPanel>
@@ -336,17 +351,14 @@
             <ComboBox x:Name="StreakPicker" DisplayMemberPath="Label" SelectionChanged="StreakChanged" AutomationProperties.Name="Streak range" HorizontalAlignment="Left" MaxWidth="650" Margin="0,0,0,18" IsEnabled="False"/>
             <Border Style="{StaticResource Card}" Margin="0,0,0,16"><StackPanel>
               <TextBlock x:Name="StreakSummary" Text="No streak selected" FontSize="{local:ScaledSize 20}" TextWrapping="Wrap" Margin="0,0,0,16"/>
-              <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <StackPanel Margin="0,30,0,0"><TextBlock Text="Sun" Height="28"/><TextBlock Text="Mon" Height="28"/><TextBlock Text="Tue" Height="28"/><TextBlock Text="Wed" Height="28"/><TextBlock Text="Thu" Height="28"/><TextBlock Text="Fri" Height="28"/><TextBlock Text="Sat" Height="28"/></StackPanel>
-                <ScrollViewer x:Name="CalendarScroll" Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="False"><local:StreakCalendar x:Name="CalendarHeatmap" HorizontalAlignment="Left"/></ScrollViewer>
-              </Grid>
+              <local:StreakCalendar x:Name="CalendarHeatmap"/>
               <WrapPanel Margin="42,18,0,0">
                 <StackPanel Margin="0,0,24,12"><TextBlock Text="Blue · 1–499 answers" Margin="0,0,0,6"/><StackPanel Orientation="Horizontal"><Border Width="18" Height="18" Background="#B5DCF2" Margin="0,0,4,0"/><Border Width="18" Height="18" Background="#87BDDF" Margin="0,0,4,0"/><Border Width="18" Height="18" Background="#5899C8" Margin="0,0,4,0"/><Border Width="18" Height="18" Background="#326FA9" Margin="0,0,4,0"/><Border Width="18" Height="18" Background="#204B82"/></StackPanel></StackPanel>
                 <StackPanel Margin="0,0,24,12"><TextBlock Text="Purple · 500–999 answers" Margin="0,0,0,6"/><StackPanel Orientation="Horizontal"><Border Width="18" Height="18" Background="#E0C9F5" Margin="0,0,4,0"/><Border Width="18" Height="18" Background="#C6A0E7" Margin="0,0,4,0"/><Border Width="18" Height="18" Background="#AA78D3" Margin="0,0,4,0"/><Border Width="18" Height="18" Background="#8B51BA" Margin="0,0,4,0"/><Border Width="18" Height="18" Background="#69358F"/></StackPanel></StackPanel>
                 <StackPanel Margin="0,0,0,12"><TextBlock Text="Gold · 1,000+ answers" Margin="0,0,0,6"/><StackPanel Orientation="Horizontal"><Border Width="18" Height="18" Background="#FFF0B3" Margin="0,0,4,0"/><Border Width="18" Height="18" Background="#F5D778" Margin="0,0,4,0"/><Border Width="18" Height="18" Background="#E7BA43" Margin="0,0,4,0"/><Border Width="18" Height="18" Background="#CC9826" Margin="0,0,4,0"/><Border Width="18" Height="18" Background="#A87717"/></StackPanel></StackPanel>
               </WrapPanel>
               <TextBlock x:Name="CalendarDay" TextWrapping="Wrap" Margin="42,8,0,0"/>
-              <TextBlock Text="Darker shades mean more answers within each color range. Blue and purple use fixed ranges; gold scales from 1,000 to the busiest day in this streak. Hover or click a day for its count. Use arrow keys when the calendar is focused; Home / End jump to the first / last day. Scroll horizontally to explore long streaks." TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="{local:ScaledSize 12}" Margin="0,16,0,0"/>
+              <TextBlock Text="Darker shades mean more answers within each color range. Blue and purple use fixed ranges; gold scales from 1,000 to the busiest day in this streak. Hover or click a day for its count. Use arrow keys when the calendar is focused; Home / End jump to the first / last day. Long streaks continue below in Sunday–Saturday sections. Resize the window to fit more or fewer weeks per section; scroll down to explore." TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="{local:ScaledSize 12}" Margin="0,16,0,0"/>
             </StackPanel></Border>
             <TextBlock x:Name="CalendarScope" Text="Study days run from 4 AM to 4 AM in the selected review time zone. A complete day with no rated answers ends a streak. Today stays open until the next 4 AM cutoff." TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
           </StackPanel>
@@ -402,6 +414,16 @@
         </Grid>
         <ScrollViewer x:Name="SettingsPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
           <StackPanel x:Name="SettingsContent">
+            <Border Style="{StaticResource Card}"><StackPanel>
+              <TextBlock Text="Media preferences" FontSize="{local:ScaledSize 22}" Margin="0,0,0,8"/>
+              <TextBlock Text="Choose how often a Common/JLPT word must appear to count as eligible in Media. Applies within each title, or to combined uses across selected Completed titles. Default: 2. Changes apply when saved without restarting." TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,0,0,12"/>
+              <WrapPanel>
+                <TextBlock Text="Minimum word occurrences" VerticalAlignment="Center" Margin="0,0,8,6"/>
+                <TextBox x:Name="MediaMinimumOccurrences" Text="2" Width="80" Margin="0,0,12,6" VerticalContentAlignment="Center" AutomationProperties.Name="Minimum media word occurrences"/>
+                <Button Content="Save media preferences" Click="SaveMediaPreferences"/>
+              </WrapPanel>
+              <TextBlock x:Name="MediaPreferencesStatus" Margin="0,8,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+            </StackPanel></Border>
             <Border Style="{StaticResource Card}"><StackPanel>
               <TextBlock Text="Font sizes" FontSize="{local:ScaledSize 22}" Margin="0,0,0,8"/>
               <Grid HorizontalAlignment="Left" MaxWidth="550" Margin="0,0,0,12">

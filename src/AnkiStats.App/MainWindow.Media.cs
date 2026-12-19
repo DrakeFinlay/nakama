@@ -147,7 +147,7 @@ public partial class MainWindow
         CurrentMediaCards.Children.Clear(); PlannedMediaCards.Children.Clear(); CompletedMediaCards.Children.Clear();
         foreach (var corpus in mediaLibrary)
         {
-            var summary = HasMediaComparison ? MediaAnalysis.Compare(MappedCorpus(corpus), mediaCoverage!) : null;
+            var summary = HasMediaComparison ? MediaAnalysis.Compare(MappedCorpus(corpus), mediaCoverage!, mediaPreferences.MinimumOccurrences) : null;
             if (corpus.State == MediaShelves.Reading)
             {
                 CurrentMediaCards.Children.Add(CreateReadingCard(corpus, summary));
@@ -288,7 +288,7 @@ public partial class MainWindow
     private void ShowMediaWords()
     {
         if (selectedMedia is not { } corpus) return;
-        MediaDetails.Text = $"{corpus.Title} · {corpus.Edition}\n{corpus.Source} · saved {corpus.RetrievedAt.ToLocalTime():g}\n{corpus.Analyzer}\nJMdict {corpus.DictionaryVersion} · source hash {corpus.ContentHash[..Math.Min(12, corpus.ContentHash.Length)]}\n{corpus.Attribution}\n{corpus.SourceUrl}\nEligible words: study-eligible Common or JLPT entries with at least 2 uses in this title.";
+        MediaDetails.Text = $"{corpus.Title} · {corpus.Edition}\n{corpus.Source} · saved {corpus.RetrievedAt.ToLocalTime():g}\n{corpus.Analyzer}\nJMdict {corpus.DictionaryVersion} · source hash {corpus.ContentHash[..Math.Min(12, corpus.ContentHash.Length)]}\n{corpus.Attribution}\n{corpus.SourceUrl}\nEligible words: study-eligible Common or JLPT entries with at least {mediaPreferences.MinimumOccurrences:N0} uses in this title (Settings → Media preferences).";
         if (MediaWordFilter.SelectedIndex == 3)
         {
             var ids = vocabularyMatcher?.Entries;
@@ -297,7 +297,7 @@ public partial class MainWindow
             return;
         }
         if (!HasMediaComparison) { MediaWordsGrid.ItemsSource = null; MediaDetails.Text += "\nCompare all Anki vocabulary to see resolved-word mining status."; return; }
-        var summary = MediaAnalysis.Compare(MappedCorpus(corpus), mediaCoverage!);
+        var summary = MediaAnalysis.Compare(MappedCorpus(corpus), mediaCoverage!, mediaPreferences.MinimumOccurrences);
         MediaWordsGrid.ItemsSource = summary.Words.Where(w => MediaWordFilter.SelectedIndex switch { 1 => w.Eligible && w.Status == "Remaining", 2 => !w.Eligible, _ => true }).ToList();
     }
     private string CoverPath(MediaCorpus corpus) => MediaStore.ArtworkPath(corpus.Id);

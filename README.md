@@ -22,13 +22,17 @@ This project was **vibe coded with Codex**, with human direction and review guid
 - **ANKI functions.** Run deck maintenance from Nakama. **Check unused Kanji**
   unsuspends kanji in `漢字::Unused` when their Front character appears in a
   vocabulary Front in `日本語` or its subdecks, and lists results for review.
+  **Move Suspended to Low Priority** sorts the exact Suspended deck using existing
+  Common/N1–N5 tags. **Apply missing Common / JLPT tags** classifies new or changed
+  untagged notes and remembers prior checks. Each button applies immediately.
   [Maintenance guide](.docs/anki-functions.md)
 - **Media.** Search Jiten vocabulary lists or analyze local text with Sudachi.
   Track Planned, Currently reading, and Completed titles. Compare missing words
   across all or selected Completed titles, or browse the Word list for an
   individual title on any shelf. [Media guide](.docs/media.md)
-  Eligible Common/JLPT words need at least two uses in a title, or two combined
-  uses across the selected Completed titles.
+  Set **Settings → Media preferences → Minimum word occurrences** to choose
+  the eligible Common/JLPT minimum (default 2), counted within a title or across
+  the selected Completed titles. Saving updates Media immediately.
 - **Note creation.** Preview batches from Word Coverage or Media before explicitly
   creating notes through AnkiConnect. Media batches can include genuine sentences
   from local scripts when available.
@@ -51,6 +55,7 @@ unread-position tracking, and historical coverage.
 - [Dictionary and coverage](.docs/dictionary-and-coverage.md) — reference downloads, matching, definitions, uncertainty, cohorts, and reports.
 - [Media](.docs/media.md) and [Mappings](.docs/mappings.md) — title acquisition and mining, match review, aliases, and note corrections.
 - [AnkiConnect integration](.docs/anki-connect.md) — API calls, live checks, payloads, HTTP transport, and interrupted-write recovery.
+- [Common tags](.docs/common-tags.md) — preview and add JMdict Common tags to existing 日本語 notes, including suspended cards and study-list exclusions.
 - [JLPT tags](.docs/jlpt-tags.md) — additive tags for established 日本語 links and Anki searches for suspended vocabulary.
 
 ## Run
@@ -89,7 +94,7 @@ When upgrading an existing selection, the app creates **日本語**, **漢字**,
 
 - **Learning Patterns** ranks difficulty candidates in the active profile using three or more recorded Again answers during ordinary reviews. Historical counts, current Anki lapse counters, and six-month counts are shown separately. 日本語::永遠 is known and excluded from difficulty rankings; Seen in Immersion is ignored. 日本語::Suspended and 漢字::Relearn are recovery groups, including new/suspended cards, while 漢字::Unused is reference data excluded from rankings. Recovery placement is a separate signal, not proof of repeated failure. Cross-deck comparison uses both imported Japanese/Kanji trees and includes known words only as context. Shared patterns cover explicit same readings, single-kanji reading families, one-character written-form differences, and English-gloss overlap. Findings are candidate associations, not diagnoses; Japanese failures may involve reading or meaning. Ambiguous compound readings remain unresolved without a dictionary. Double-click a card for IDs and its latest ordinary review evidence. Grammar is excluded.
 - Overview's **Recorded review time** sums positive Anki answer durations for the active profile across all history. **Time Analysis** adds All history, Last 30 days, Last 90 days, and Last 6 months filters; daily/weekly time charts with all-history and recent average lines; mean/median seconds per answer; weekday/hour breakdowns; and exact daily/weekly tables. Six months runs inclusively from the current study date minus six calendar months through today. Study days use Calendar's 4 AM cutoff, while hour buckets use local clock hours. Daily averages include zero-review dates from the later of the selected start or first available answer through today; weekly averages are daily averages × 7. Current days and edge weeks may be partial. Missing/nonpositive durations do not contribute to time metrics but retain their activity counts. These are recorded, potentially capped answer times, not uncapped wall-clock study time.
-- Calendar shows consecutive review streaks with seven weekday rows, review-count heat colors (blue 1–499, purple 500–999, gold 1,000+; darker means more within each band, with gold scaling to the streak maximum), and a dropdown of historical ranges. Streaks span years and scroll horizontally. All rated answer kinds count within the selected decks; a complete day without answers breaks the streak. Calendar uses a fixed 4 AM cutoff in the selected review time zone (Anki's default; custom Anki cutoffs are not imported). The current study day remains open until the next cutoff. Hover or select a day for counts; arrow keys and Home/End navigate the calendar.
+- Calendar shows consecutive review streaks with seven weekday rows, review-count heat colors (blue 1–499, purple 500–999, gold 1,000+; darker means more within each band, with gold scaling to the streak maximum), and a dropdown of historical ranges. Long streaks wrap into Sunday–Saturday sections below, with weekday and month labels repeated for each section. Resize the window to fit more or fewer weeks per section, and scroll down to explore years of history. All rated answer kinds count within the selected decks; a complete day without answers breaks the streak. Calendar uses a fixed 4 AM cutoff in the selected review time zone (Anki's default; custom Anki cutoffs are not imported). The current study day remains open until the next cutoff. Hover or select a day for counts; arrow keys and Home/End navigate the calendar and bring the selected day into view.
 - Vocabulary entries are distinct normalized expression/reading pairs. Repeated notes and reverse cards do not multiply an entry; all card states count by default.
 - 報う, 報いる, and 報われる stay separate inventory/dictionary entries and form one explicitly curated stem family in Word Coverage.
 - Reviews show daily/weekly volume, Again rate and median recorded answer time by period of day, plus card rankings. Ordinary review, learning, relearning, and filtered/cram events are distinct.

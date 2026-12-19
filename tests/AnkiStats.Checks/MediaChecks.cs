@@ -165,6 +165,28 @@ internal static class MediaChecks
         check(MediaAnalysis.Compare(independentLists, empty).Eligible == 2
             && MediaMining.Missing([independentLists], empty, 1, true).Count == 2,
             "either Common-only or JLPT-only membership qualifies at two uses");
+        check(MediaAnalysis.Compare(first, empty, 1).Eligible == 4
+            && MediaMining.Missing([first], empty, 1, true, minimumOccurrences: 1).Count == 4,
+            "minimum of one includes Common/JLPT singletons in title counts and completed mining");
+        check(MediaAnalysis.Compare(first, present, 3) is { Eligible: 0, Present: 0, Remaining: 0, Percent: "No eligible words" }
+            && MediaMining.Missing([first, second], empty, 1, true, minimumOccurrences: 3).Count == 0,
+            "raising the occurrence preference recalculates both numerator and denominator and completed candidates");
+        var frequent = second with { Words = [new("1000001", "食べる", "たべる", 3, "Resolved")] };
+        check(MediaMining.Missing([first, frequent, first], empty, 1, true, minimumOccurrences: 5).Count == 0
+            && MediaMining.Missing([first, frequent], empty, 1, true, minimumOccurrences: 3).Single().Occurrences == 4
+            && MediaMining.Missing([first, frequent], empty, 1, true, new HashSet<string> { first.Id }, 3).Count == 0,
+            "custom threshold uses combined selected-title counts without inflating duplicate corpora");
+        check(MediaAnalysis.Compare(first with { Words = [new("1000001", "食べる", "", 2, "Resolved"), new("1000001", "喰べる", "", 3, "Resolved")] }, empty, 5).Eligible == 1,
+            "custom threshold includes exact boundary and combines forms within a title");
+        check(MediaMining.Missing([first, second], empty, 1, false, minimumOccurrences: 5)
+            .Select(w => w.EntryId).SequenceEqual(MediaMining.Missing([first, second], empty, 1, false).Select(w => w.EntryId)),
+            "changing occurrence preference leaves explicit Uncommon pool unchanged and never moves rejected Common/JLPT words into it");
+        var manual = MediaMining.Selected(first, empty, ["1000001"], 5);
+        check(manual is [{ Eligible: false }], "manual word selection retains missing words below configured eligibility threshold");
+        try { MediaAnalysis.Compare(first, empty, 0); check(false, "zero occurrence threshold should fail"); }
+        catch (ArgumentOutOfRangeException) { check(true, "title analysis rejects invalid occurrence thresholds"); }
+        try { MediaMining.Missing([first], empty, 1, true, minimumOccurrences: -1); check(false, "negative occurrence threshold should fail"); }
+        catch (ArgumentOutOfRangeException) { check(true, "completed mining rejects invalid occurrence thresholds"); }
     }
 
     private static async Task VerifyAnalyzerProcess(Action<bool, string> check, string sandbox)

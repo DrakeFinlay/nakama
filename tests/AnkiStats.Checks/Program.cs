@@ -3,6 +3,12 @@ using AnkiStats.Core;
 using Microsoft.Data.Sqlite;
 
 var checkCount = 0;
+if (args.FirstOrDefault() == "--common-tags")
+{
+    if (args.Length is not (3 or 4)) throw new ArgumentException("Usage: --common-tags <Nakama data directory> <fresh output directory> [--apply]");
+    if (args.Length == 4 && args[3] != "--apply") throw new ArgumentException("The only write option is --apply.");
+    await CommonTagMaintenance.Run(args[1], args[2], args.Length == 4); return;
+}
 if (args is ["--verify-mapping-review", var verifyRoot, var verifyReceipts])
 {
     await MappingMaintenance.Verify(verifyRoot, verifyReceipts); return;
@@ -181,6 +187,7 @@ Directory.CreateDirectory(sandbox);
 try
 {
     StreakChecks.Run(Check);
+    StreakCalendarLayoutChecks.Run(Check);
     MappingChecks.Run(Check, sandbox);
     MappingMaintenanceChecks.Run(Check);
     NoteCorrectionChecks.Run(Check, sandbox);
@@ -194,6 +201,8 @@ try
     CoverageMatchingChecks.Run(Check, sandbox);
     DefinitionChecks.Run(Check);
     NoteCreationChecks.Run(Check, sandbox);
+    CommonTagChecks.Run(Check);
+    MaintenanceChecks.Run(Check, sandbox);
     JlptTagChecks.Run(Check);
     AnkiTransportChecks.Run(Check);
     Check(TextNormalizer.Clean("<b>報いる</b>") == "報いる", "markup extraction");
@@ -244,6 +253,8 @@ try
 
     var store = new LocalStore(Path.Combine(sandbox, "store"));
     Check(store.LoadAppearance() == new AppearanceSettings(), "existing stores start with default font sizes");
+    Check(store.LoadMediaPreferences() == new MediaPreferences(2), "existing stores default to two media word occurrences");
+    store.SaveMediaPreferences(new(5));
     var appearance = new AppearanceSettings(82, 113, 129, 148);
     store.SaveAppearance(appearance);
     store.SaveCache(data);
@@ -252,6 +263,11 @@ try
     store.SaveCache(data, selection);
     Check(store.LoadSettings()?.DeckRules.Count == 2, "settings and results persisted together");
     Check(new LocalStore(store.Root).LoadAppearance() == appearance, "font sizes persist independently of collection settings and refreshes");
+    Check(new LocalStore(store.Root).LoadMediaPreferences().MinimumOccurrences == 5, "media preference survives restart and collection settings/cache saves");
+    store.SaveMediaPreferences(new(1));
+    Check(new LocalStore(store.Root).LoadMediaPreferences().MinimumOccurrences == 1, "media preference supports lowering the minimum to one");
+    Throws<ArgumentOutOfRangeException>(() => new MediaPreferences(0), "zero media occurrence preference rejected");
+    Throws<ArgumentOutOfRangeException>(() => new MediaPreferences(-1), "negative media occurrence preference rejected");
     var csvPath = Path.Combine(sandbox, "synthetic.csv");
     CsvExport.Write(csvPath, [new object?[] { "報いる", "a,b", "=1+1" }]);
     Check(File.ReadAllText(csvPath).Contains("報いる") && File.ReadAllText(csvPath).Contains("'=1+1"), "UTF-8 Japanese export and formula protection");

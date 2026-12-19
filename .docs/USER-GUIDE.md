@@ -92,13 +92,13 @@ previewing and saving a refreshed import.
 | Sentences | Card and character totals, a random sentence, and an optional scan for missing words |
 | Media | Title shelves, Jiten search, local text analysis, and mining by individual title or selected Completed titles. [Media guide](media.md) |
 | Mappings | Review uncertain Anki/media matches, confirm grammar links, configure label aliases, and manage manual cleanup; see [Mappings guide](mappings.md) |
-| ANKI functions | Run deck maintenance. Check unused Kanji unsuspends matching cards and provides a review summary; see [maintenance guide](anki-functions.md) |
+| ANKI functions | Check unused Kanji, move unclassified Suspended cards to Low Priority, and incrementally apply missing Common/JLPT tags. Buttons apply immediately and show results; see [maintenance guide](anki-functions.md) |
 | Reviews | Daily/weekly volume, time-of-day breakdowns, Again rates, response times, and ordinary-review card rankings |
 | Insights | Explore the supported discoveries and their explanations |
-| Calendar | Select a current/historical streak, inspect daily answer counts, and scroll across years |
+| Calendar | Select a current/historical streak, inspect daily answer counts, and scroll down through wrapped week sections |
 | Time Analysis | Explore recorded study hours, ranges, daily/weekly charts, averages, and weekday/hour breakdowns |
 | Learning Patterns | Inspect difficulty candidates, recovery groups, shared patterns, and Japanese/Kanji cross-deck evidence |
-| Settings | Connect the source, edit mappings, profiles, and time zone, adjust font sizes, and open the app-data folder |
+| Settings | Connect the source, edit mappings, profiles, and time zone, adjust font sizes and media eligibility, and open the app-data folder |
 
 Overview's total answers includes learning, review, relearning, and filtered
 answers. Reviews defaults to ordinary reviews, so choose the appropriate event
@@ -107,9 +107,29 @@ include all elapsed time spent studying. Small samples are labeled limited data.
 
 Calendar and Time Analysis use a fixed 4 AM study-day boundary. Reviews and daily
 discoveries use midnight-based dates. Custom Anki cutoffs are not imported.
+
+In **Calendar**, choose a **Streak range** to see its daily answers. When the weeks
+fill the available width, the next Sunday starts another Sunday–Saturday section
+below, with its own weekday and month labels. Scroll down for later dates; there
+is no sideways calendar scrollbar. Widen or narrow the window to change how many
+weeks fit in each section. Hover over or click a day to see its date and count.
+With the calendar focused, use arrow keys to select nearby days (left/right move
+one week; up/down move one day), or Home/End to reach the first/last day. Keyboard
+navigation brings the selected day into view across sections.
+
 Learning Patterns findings are connections to inspect, not proof of why a card
 was difficult; cross-deck comparisons use both imported Japanese/Kanji trees even
 when another active selection scopes the card list.
+
+## Change media word eligibility
+
+Open **Settings → Media preferences** and enter **Minimum word occurrences**.
+Select **Save media preferences** to apply it immediately and keep it for future
+launches. The default is 2; use 1 to include single-use Common/JLPT words, or 3
+or 5 to require more repetition. No restart or Anki refresh is needed. Each title
+uses its own count; the Completed Import list combines uses across the selected
+titles. **Minimum titles** is a separate filter. See [Media counting](media.md#counting)
+for eligibility exclusions and manual selection behavior.
 
 ## Customize font sizes
 
